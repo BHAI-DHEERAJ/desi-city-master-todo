@@ -1,5 +1,6 @@
 #include "desi/world.hpp"
 #include <cstdint>
+#include <sstream>
 
 namespace desi {
 int World::chunkIndex(float coordinate) { return static_cast<int>(std::floor(coordinate/chunkSize)); }
@@ -7,7 +8,9 @@ static uint32_t hashCell(int x,int z) {
     uint32_t h=static_cast<uint32_t>(x)*0x9e3779b9u ^ static_cast<uint32_t>(z)*0x85ebca6bu;
     h ^= h>>16; h*=0x7feb352du; h^=h>>15; h*=0x846ca68bu; return h^(h>>16);
 }
-District World::districtAt(int x,int z) {
+District World::districtAt(int x,int z) const {
+    auto cell=districts_.find({x,z});
+    if(cell!=districts_.end()) return cell->second;
     int band=((x%8)+8)%8;
     if(band==0 && ((z%4)+4)%4==3) return District::Residential;
     if(band==2 || band==5 || band==6) return District::Residential;
@@ -16,7 +19,37 @@ District World::districtAt(int x,int z) {
     if(band==7) return District::Industrial;
     return District::Commercial;
 }
-Chunk World::generate(int x,int z) {
+bool World::loadPhase(const std::string& text,std::string& error) {
+    std::istringstream in(text); std::string key; int version,phase,ox,oz,w,h;
+    auto fail=[&]() { error="Invalid or overlapping map phase"; return false; };
+    if(!(in>>key>>version) || key!="DESI_MAP" || version!=1 ||
+       !(in>>key>>phase) || key!="phase" || phase<1 || phases_.count(phase) ||
+       !(in>>key>>ox>>oz) || key!="origin" || ox< -10000 || ox>10000 || oz< -10000 || oz>10000 ||
+       !(in>>key>>w>>h) || key!="size" || w<1 || h<1 || w>128 || h>128 ||
+       !(in>>key) || key!="cells") return fail();
+    std::map<std::pair<int,int>,District> cells;
+    for(int z=0;z<h;++z) {
+        std::string row; if(!(in>>row) || static_cast<int>(row.size())!=w) return fail();
+        for(int x=0;x<w;++x) {
+            District d;
+            switch(row[x]) {
+                case 'C': d=District::Commercial; break;
+                case 'R': d=District::Residential; break;
+                case 'I': d=District::Industrial; break;
+                case 'P': d=District::Park; break;
+                case 'W': d=District::River; break;
+                default: return fail();
+            }
+            std::pair<int,int> position={ox+x,oz+z};
+            if(districts_.count(position)) return fail();
+            cells.emplace(position,d);
+        }
+    }
+    in>>std::ws; if(!in.eof()) return fail();
+    districts_.insert(cells.begin(),cells.end()); phases_.insert(phase); chunks_.clear();
+    error.clear(); return true;
+}
+Chunk World::generate(int x,int z) const {
     Chunk c; c.district=districtAt(x,z); float ox=x*chunkSize, oz=z*chunkSize;
     auto box=[&](Vec3 p,Vec3 s,Vec3 tint,Material m,bool shadow=true) {
         c.boxes.push_back({{ox+p.x,p.y,oz+p.z},s,tint,m,shadow});
@@ -79,8 +112,10 @@ Chunk World::generate(int x,int z) {
     }
     // Parked vehicles have original bodywork, glazing, lights and wheels.
     MeshKind car=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+h%3);
-    model({20,0.74f,2.2f},{2.15f,1.48f,4.0f},car,-pi/2);
-    wall(20,2.2f,4.0f,2.15f);
+    if(x!=0 || z!=0) {
+        model({20,0.74f,2.2f},{2.15f,1.48f,4.0f},car,-pi/2);
+        wall(20,2.2f,4.0f,2.15f);
+    }
     MeshKind other=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+(h+1)%3);
     model({2.2f,0.74f,22},{2.15f,1.48f,4.0f},other);
     wall(2.2f,22,2.15f,4.0f);

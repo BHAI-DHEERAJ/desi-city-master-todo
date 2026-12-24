@@ -10,6 +10,7 @@ uniform sampler2D uShadow;
 uniform vec3 uEye;
 uniform vec3 uLamp;
 uniform float uWorldUvScale;
+uniform float uRoughness;
 out vec4 fragColor;
 float visibility(vec3 normal,vec3 light) {
     vec3 p=vShadow.xyz/vShadow.w*0.5+0.5;
@@ -28,7 +29,8 @@ void main() {
     vec3 delta=uLamp-vPosition;
     float distanceToLamp=length(delta);
     float local=max(dot(n,normalize(delta)),0.0)*max(1.0-distanceToLamp/8.0,0.0);
-    vec3 lighting=vec3(0.38,0.43,0.49)+vec3(0.78,0.72,0.60)*diffuse*visibility(n,sun)
+    float shadow=visibility(n,sun);
+    vec3 lighting=vec3(0.38,0.43,0.49)+vec3(0.78,0.72,0.60)*diffuse*shadow
         +vec3(1.0,0.70,0.35)*local*0.65;
     vec2 uv=vUv;
     if(uWorldUvScale>0.0) {
@@ -37,6 +39,10 @@ void main() {
         uv*=uWorldUvScale;
     }
     vec3 color=texture(uTexture,uv).rgb*vTint*lighting;
+    vec3 view=normalize(uEye-vPosition);
+    vec3 halfway=normalize(sun+view);
+    float specular=pow(max(dot(n,halfway),0.0),mix(96.0,6.0,uRoughness));
+    color+=vec3(1.0,0.88,0.71)*specular*(1.0-uRoughness)*0.32*shadow;
     float fog=clamp((length(uEye-vPosition)-45.0)/90.0,0.0,0.82);
     fragColor=vec4(mix(color,vec3(0.66,0.77,0.83),fog),1.0);
 }

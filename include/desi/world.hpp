@@ -3,6 +3,8 @@
 #include <map>
 #include <vector>
 #include <utility>
+#include <set>
+#include <string>
 
 namespace desi {
 enum class Material : unsigned { Ground, Road, Facade, Concrete, Glass, Solid, Count };
@@ -31,12 +33,15 @@ public:
     void update(Vec3 position);
     Vec3 move(Vec3 position, Vec3 delta, float radius=0.32f) const;
     bool blocked(float x,float z,float radius) const;
-    static District districtAt(int x,int z);
+    District districtAt(int x,int z) const;
+    bool loadPhase(const std::string& text,std::string& error);
     std::vector<Box> actors(float seconds) const;
     const std::map<std::pair<int,int>,Chunk>& chunks() const { return chunks_; }
     static int chunkIndex(float coordinate);
 private:
     std::map<std::pair<int,int>,Chunk> chunks_;
-    static Chunk generate(int x,int z);
+    std::map<std::pair<int,int>,District> districts_;
+    std::set<int> phases_;
+    Chunk generate(int x,int z) const;
 };
 }

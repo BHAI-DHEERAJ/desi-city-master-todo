@@ -14,12 +14,13 @@ or rendering framework is included.
 - Original colored 3D player and NPC models with joint-based walking animation
 - Three car models, three house designs, trees and district-specific layouts
 - Lower-detail NPC meshes for distant crowds
+- Vehicle entry, driving, exit and local save/load
 - Third-person camera, two-finger movement and look controls, and pause/resume
 - Building collision and host tests for the world, frustum and OBJ loader
 - GitHub Actions development APK packaging for ARM64
 
-Cars and houses are currently scenery. Driving, interiors and the wider game
-systems remain on the roadmap.
+One car can be driven. Other cars and house interiors remain on the roadmap.
+The models use a stylized, detailed game-art style. They are not photorealistic.
 
 ## Concept reference
 
@@ -36,6 +37,8 @@ Install it on an ARM64 Android device running Android 8.0 or newer with
 OpenGL ES 3.0 support.
 
 Use the left joystick to move. Drag the right side to rotate the camera.
+Near the starting car, tap the steering-wheel icon to enter. Use the joystick
+to steer and accelerate. Slow down before tapping the icon to exit.
 Tap the upper-right pause icon to pause or resume.
 
 ## Project documents
@@ -55,3 +58,6 @@ The checked-in OBJ models live in `models/`. Regenerate them with
 `python tools/generate_models.py` and verify them with
 `python tools/generate_models.py --check`. The generator uses only the
 Python standard library.
+
+See [models/README.md](models/README.md) for the asset layout and
+[maps/README.md](maps/README.md) for the three loadable map phases.

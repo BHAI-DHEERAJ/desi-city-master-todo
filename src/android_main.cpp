@@ -1,4 +1,5 @@
 #include "desi/renderer.hpp"
+#include "desi/game.hpp"
 #include <android/input.h>
 #include <android/log.h>
 #include <android/native_window.h>
@@ -8,10 +9,43 @@
 #include <chrono>
 #include <cmath>
 #include <algorithm>
+#include <fstream>
+#include <iterator>
+#include <cstdio>
+#include <string>
+#include <sstream>
 
 using namespace desi;
 namespace {
 constexpr const char* tag="DesiCity";
+std::string readPackagedFile(AAssetManager* manager,const std::string& path) {
+    AAsset* asset=AAssetManager_open(manager,path.c_str(),AASSET_MODE_BUFFER);
+    if(!asset) return {};
+    std::string data(static_cast<size_t>(AAsset_getLength(asset)),'\0');
+    size_t at=0;
+    while(at<data.size()) {
+        int n=AAsset_read(asset,data.data()+at,data.size()-at);
+        if(n<=0) break;
+        at+=static_cast<size_t>(n);
+    }
+    AAsset_close(asset); data.resize(at); return data;
+}
+bool loadMapPhases(AAssetManager* assets,World& world) {
+    const std::string base="maps/phases/";
+    std::istringstream index(readPackagedFile(assets,base+"index.txt"));
+    std::string name,error; World loaded; int count=0;
+    while(index>>name) {
+        if(name.find('/')!=std::string::npos || name.find('\\')!=std::string::npos ||
+           name.find("..")!=std::string::npos ||
+           !loaded.loadPhase(readPackagedFile(assets,base+name),error)) {
+            __android_log_print(ANDROID_LOG_ERROR,tag,"Could not load map phase %s",name.c_str());
+            return false;
+        }
+        ++count;
+    }
+    if(!count) return false;
+    world=std::move(loaded); return true;
+}
 struct App {
     android_app* native;
     EGLDisplay display=EGL_NO_DISPLAY;
@@ -19,12 +53,35 @@ struct App {
     EGLContext context=EGL_NO_CONTEXT;
     Renderer renderer;
     World world;
-    Vec3 player={8,0.07f,8};
+    Game game;
     float yaw=0,pitch=0.42f,stickX=0,stickY=0,lastX=0,lastY=0,phase=0,walking=0,elapsed=0;
     int stickId=-1,lookId=-1,width=0,height=0;
     bool focused=false,ready=false,paused=false;
     std::chrono::steady_clock::time_point last=std::chrono::steady_clock::now();
-    explicit App(android_app* a):native(a) { world.update(player); }
+    float saveTimer=0;
+    explicit App(android_app* a):native(a) {
+        if(!loadMapPhases(native->activity->assetManager,world))
+            __android_log_print(ANDROID_LOG_ERROR,tag,"Using procedural fallback map");
+        std::ifstream in(savePath());
+        if(in) {
+            std::string data((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+            if(!game.restore(data)) __android_log_print(ANDROID_LOG_WARN,tag,"Ignoring invalid save");
+        }
+        world.update(game.player);
+        if((!game.driving && world.blocked(game.player.x,game.player.z,0.32f)) ||
+           !game.vehicle.fits(world,game.vehicle.position,game.vehicle.heading)) {
+            game=Game{}; world.update(game.player);
+        }
+        if(game.driving) yaw=game.vehicle.heading;
+    }
+    std::string savePath() const { return std::string(native->activity->internalDataPath)+"/city-save.txt"; }
+    void save() const {
+        std::string path=savePath(),temp=path+".tmp";
+        std::ofstream out(temp,std::ios::trunc);
+        out<<game.serialize(); out.close();
+        if(!out || std::rename(temp.c_str(),path.c_str())!=0)
+            __android_log_print(ANDROID_LOG_WARN,tag,"Could not save game");
+    }
     void resetTouch() { stickId=lookId=-1; stickX=stickY=0; }
     void stop() {
         ready=false;
@@ -68,24 +125,27 @@ struct App {
            !eglQuerySurface(display,surface,EGL_HEIGHT,&height) || width<=0 || height<=0) return;
         if(!paused) {
             elapsed+=dt;
-            Vec3 forward={std::sin(yaw),0,-std::cos(yaw)}, right={std::cos(yaw),0,std::sin(yaw)};
-            Vec3 dir=right*stickX-forward*stickY;
-            float magnitude=std::sqrt(dot(dir,dir));
-            if(magnitude>1) dir=dir*(1/magnitude);
-            player=world.move(player,dir*(dt*4.2f)); world.update(player);
+            float heading=game.vehicle.heading;
+            game.update(world,dt,stickX,stickY,yaw);
+            if(game.driving) yaw+=std::remainder(game.vehicle.heading-heading,2*pi);
+            float magnitude=std::sqrt(stickX*stickX+stickY*stickY);
             walking=std::min(1.0f,magnitude); phase+=dt*9*walking;
+            saveTimer+=dt; if(saveTimer>=10) { save(); saveTimer=0; }
         }
+        Vec3 player=game.player;
         Vec3 forward={std::sin(yaw),0,-std::cos(yaw)};
-        float distance=5.6f;
+        float boom=game.driving?7.2f:5.6f, distance=boom;
         Vec3 eye=player;
         // Shorten the camera boom when it intersects a building.
-        for(float d=0.4f;d<=5.6f;d+=0.2f) {
+        for(float d=0.4f;d<=boom;d+=0.2f) {
             Vec3 candidate=player-forward*d;
             if(world.blocked(candidate.x,candidate.z,0.22f)) { distance=std::max(0.4f,d-0.3f); break; }
         }
         eye=player-forward*distance+Vec3{0,1.5f+std::sin(pitch)*distance,0};
         Frame f; f.eye=eye; f.target=player+forward*0.9f+Vec3{0,1.22f,0};
         f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking; f.time=elapsed;
+        f.vehicle=game.vehicle.position; f.vehicleHeading=game.vehicle.heading;
+        f.driving=game.driving; f.canInteract=game.canInteract();
         f.stickX=stickX; f.stickY=stickY; f.paused=paused; f.width=width; f.height=height;
         renderer.draw(world,f);
         if(!eglSwapBuffers(display,surface)) {
@@ -115,9 +175,13 @@ struct App {
             int id=AMotionEvent_getPointerId(event,index);
             ScreenControls c(width,height);
             if((x-c.pauseX)*(x-c.pauseX)+(y-c.pauseY)*(y-c.pauseY)<=c.pauseRadius*c.pauseRadius*1.6f) {
-                paused=!paused; resetTouch(); return 1;
+                paused=!paused; resetTouch(); save(); return 1;
             }
             if(paused) return 1;
+            if(game.canInteract() && (x-c.actionX)*(x-c.actionX)+(y-c.actionY)*(y-c.actionY)<=c.actionRadius*c.actionRadius*1.3f) {
+                if(game.interact(world)) { yaw=game.vehicle.heading; resetTouch(); save(); }
+                return 1;
+            }
             if(x<width*0.48f && y>height*0.40f && stickId<0) { stickId=id; setStick(x,y); }
             else if(x>=width*0.48f && lookId<0) { lookId=id; lastX=x; lastY=y; }
         } else if(kind==AMOTION_EVENT_ACTION_MOVE && !paused) {
@@ -145,7 +209,7 @@ void command(android_app* native,int32_t cmd) {
         case APP_CMD_INIT_WINDOW: if(!app.ready) app.start(); break;
         case APP_CMD_TERM_WINDOW: app.stop(); break;
         case APP_CMD_GAINED_FOCUS: app.focused=true; app.last=std::chrono::steady_clock::now(); break;
-        case APP_CMD_LOST_FOCUS: app.focused=false; app.resetTouch(); break;
+        case APP_CMD_LOST_FOCUS: app.focused=false; app.resetTouch(); app.save(); break;
         default: break;
     }
 }

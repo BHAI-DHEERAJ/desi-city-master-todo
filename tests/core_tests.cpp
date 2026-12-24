@@ -1,5 +1,7 @@
 #include "desi/world.hpp"
 #include "desi/mesh.hpp"
+#include "desi/model_catalog.hpp"
+#include "desi/game.hpp"
 #include <cmath>
 #include <iostream>
 #include <cstdlib>
@@ -23,10 +25,9 @@ int main() {
     check(loadObj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n",mesh,error) &&
           mesh.indices.size()==3 && mesh.vertices[0].n[2]>0.9f,"OBJ triangulation");
     check(!loadObj("v 0 0 0\nf 1 2 3\n",mesh,error),"invalid OBJ rejected");
-    const char* names[]={"player","npc_a","npc_b","npc_c","npc_d","car_a","car_b","car_c",
-                         "house_a","house_b","house_c","tree","npc_a_low","npc_b_low","npc_c_low","npc_d_low"};
-    for(const char* name:names) {
-        std::ifstream input(std::string(DESI_SOURCE_DIR)+"/models/"+name+".obj");
+    for(size_t i=2;i<modelPaths.size();++i) {
+        std::string name=modelPaths[i];
+        std::ifstream input(std::string(DESI_SOURCE_DIR)+"/"+name);
         check(input.good(),"missing model");
         std::string obj((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
         check(loadObj(obj,mesh,error),"model parse failed");
@@ -36,11 +37,33 @@ int main() {
             animated=animated || v.joint>0;
         }
         check(colored,"missing vertex colors");
-        if(std::string(name)=="player" || std::string(name).find("npc_")==0)
+        if(name.find("characters/")!=std::string::npos)
             check(animated,"missing joint assignments");
     }
     w.update({0,0,0});
-    check(World::districtAt(3,0)==District::River && World::districtAt(4,0)==District::Park,"districts");
+    check(w.districtAt(3,0)==District::River && w.districtAt(4,0)==District::Park,"districts");
     check(w.actors(1).size()==50,"population");
+    World mapped;
+    for(const char* file:{"phase_01.map","phase_02.map","phase_03.map"}) {
+        std::ifstream input(std::string(DESI_SOURCE_DIR)+"/maps/phases/"+file);
+        check(input.good(),"missing map phase");
+        std::string data((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+        check(mapped.loadPhase(data,error),"map phase parse");
+    }
+    check(mapped.districtAt(0,-1)==District::Residential && mapped.districtAt(3,0)==District::River,
+          "map phase placement");
+    check(!mapped.loadPhase("DESI_MAP 1 phase 4 origin 0 0 size 1 1 cells C",error),"overlap rejected");
+    check(!mapped.loadPhase("DESI_MAP 1 phase 4 origin 20 20 size 2 1 cells C?",error),"bad cell rejected");
+    mapped.update({8,0,8});
+    Game game; game.player={12,0.07f,5.2f};
+    check(game.canInteract() && game.interact(mapped) && game.driving,"vehicle entry");
+    Vec3 start=game.vehicle.position;
+    for(int i=0;i<20;++i) game.update(mapped,0.05f,0,-1,0);
+    check(game.vehicle.position.x>start.x+2 && game.vehicle.speed>0,"vehicle acceleration");
+    check(!game.canInteract(),"cannot exit at speed");
+    Game restored; check(restored.restore(game.serialize()) && restored.driving &&
+          std::abs(restored.vehicle.position.x-game.vehicle.position.x)<0.001f,"save round trip");
+    check(!restored.restore("DESI1 0 0"),"truncated save rejected");
+    game.vehicle.speed=0; check(game.interact(mapped) && !game.driving,"vehicle exit");
     std::cout<<"Core tests passed\n";
 }

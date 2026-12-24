@@ -43,6 +43,10 @@ bool loadObj(const std::string& text,MeshData& output,std::string& error) {
                 else color={1,1,1};
                 colors.push_back(color); joints.push_back(joint);
             } else normals.push_back(v);
+        } else if(type=="#" && !joints.empty()) {
+            std::string label; float joint;
+            if(row>>label>>joint && label=="joint" && joint>=1 && joint<=4)
+                joints.back()=joint;
         } else if(type=="vt") {
             float u,v; if(!(row>>u>>v)) return fail(); uvs.emplace_back(u,v);
         } else if(type=="f") {

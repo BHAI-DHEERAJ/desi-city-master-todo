@@ -23,6 +23,7 @@
 ## Phase 2 — City district
 
 - [x] Add original houses, parked cars, trees and varied district layouts.
+- [x] Split the world into loadable map phases and organize individual OBJ and MTL assets.
 - [ ] Replace prototype geometry with authored buildings, streets and props.
 - [ ] Add terrain variation, water, vegetation, weather and day/night lighting.
 - [ ] Expand chunk streaming and test boundary traversal.
@@ -35,6 +36,7 @@
 
 ## Phase 4 — Vehicles
 
+- [x] Add one drivable car with entry, exit, steering, collision and local persistence.
 - [ ] Implement vehicle physics, entry, driving, damage and ownership.
 - [ ] Add traffic, garages and vehicle shops.
 

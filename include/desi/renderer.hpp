@@ -12,11 +12,13 @@ struct Frame {
     float yaw=0, walkPhase=0, walking=0;
     float time=0;
     float stickX=0, stickY=0;
-    bool paused=false;
+    Vec3 vehicle;
+    float vehicleHeading=0;
+    bool paused=false,driving=false,canInteract=false;
     int width=1,height=1;
 };
 struct ScreenControls {
-    float radius, stickX, stickY, pauseX, pauseY, pauseRadius;
+    float radius, stickX, stickY, pauseX, pauseY, pauseRadius, actionX, actionY, actionRadius;
     ScreenControls(int width,int height);
 };
 class Renderer {
@@ -30,7 +32,7 @@ private:
     struct GpuMesh { GLuint vao=0,vertices=0,indices=0; GLsizei count=0; };
     static constexpr unsigned meshCount=static_cast<unsigned>(MeshKind::Count);
     static constexpr unsigned materialCount=static_cast<unsigned>(Material::Count);
-    GLuint scene_=0, shadow_=0, ui_=0, vao_=0, vertices_=0, indices_=0, instances_=0;
+    GLuint scene_=0, shadow_=0, ui_=0, sky_=0, vao_=0, vertices_=0, indices_=0, instances_=0;
     GLuint shadowFbo_=0, shadowDepth_=0, uiVao_=0, uiBuffer_=0;
     std::array<GpuMesh,meshCount> meshes_;
     std::array<GLuint,static_cast<unsigned>(Material::Count)> textures_{};

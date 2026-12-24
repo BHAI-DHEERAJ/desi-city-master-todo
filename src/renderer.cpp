@@ -1,4 +1,5 @@
 #include "desi/renderer.hpp"
+#include "desi/model_catalog.hpp"
 #include <android/log.h>
 #include <algorithm>
 #include <cstddef>
@@ -79,12 +80,14 @@ ScreenControls::ScreenControls(int w,int h) {
     radius=std::min(w,h)*0.115f;
     stickX=radius*1.55f; stickY=h-radius*1.55f;
     pauseX=w-radius*0.75f; pauseY=radius*0.75f; pauseRadius=radius*0.52f;
+    actionX=w-radius*1.05f; actionY=h-radius*1.10f; actionRadius=radius*0.65f;
 }
 bool Renderer::initialize(AAssetManager* assets) {
     scene_=program(assets,"shaders/scene.vert","shaders/scene.frag");
     shadow_=program(assets,"shaders/shadow.vert","shaders/shadow.frag");
     ui_=program(assets,"shaders/ui.vert","shaders/ui.frag");
-    if(!scene_ || !shadow_ || !ui_) return false;
+    sky_=program(assets,"shaders/sky.vert","shaders/sky.frag");
+    if(!scene_ || !shadow_ || !ui_ || !sky_) return false;
     glGenTextures(static_cast<GLsizei>(textures_.size()),textures_.data());
     const char* files[]={"textures/ground.ppm","textures/road.ppm","textures/facade.ppm",
                          "textures/concrete.ppm","textures/glass.ppm"};
@@ -138,16 +141,10 @@ bool Renderer::initialize(AAssetManager* assets) {
         glVertexAttribDivisor(9,1);
     };
     instanceLayout();
-    const char* paths[]={"","models/bollard.obj","models/player.obj","models/npc_a.obj",
-        "models/npc_b.obj","models/npc_c.obj","models/npc_d.obj","models/car_a.obj",
-        "models/car_b.obj","models/car_c.obj","models/house_a.obj","models/house_b.obj",
-        "models/house_c.obj","models/tree.obj","models/npc_a_low.obj","models/npc_b_low.obj",
-        "models/npc_c_low.obj","models/npc_d_low.obj"};
-    static_assert(sizeof(paths)/sizeof(paths[0])==meshCount);
     for(unsigned i=1;i<meshCount;++i) {
-        auto bytes=readAsset(assets,paths[i]); MeshData model; std::string error;
+        auto bytes=readAsset(assets,modelPaths[i]); MeshData model; std::string error;
         if(!loadObj(std::string(bytes.begin(),bytes.end()),model,error)) {
-            __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",paths[i],error.c_str()); return false;
+            __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",modelPaths[i],error.c_str()); return false;
         }
         auto& gpu=meshes_[i]; gpu.count=static_cast<GLsizei>(model.indices.size());
         glGenVertexArrays(1,&gpu.vao); glBindVertexArray(gpu.vao);
@@ -177,7 +174,7 @@ bool Renderer::initialize(AAssetManager* assets) {
     glBindVertexArray(0); return true;
 }
 void Renderer::shutdown() {
-    glDeleteProgram(scene_); glDeleteProgram(shadow_); glDeleteProgram(ui_);
+    glDeleteProgram(scene_); glDeleteProgram(shadow_); glDeleteProgram(ui_); glDeleteProgram(sky_);
     glDeleteVertexArrays(1,&vao_); glDeleteVertexArrays(1,&uiVao_);
     glDeleteBuffers(1,&vertices_); glDeleteBuffers(1,&indices_); glDeleteBuffers(1,&instances_);
     glDeleteBuffers(1,&uiBuffer_); glDeleteTextures(static_cast<GLsizei>(textures_.size()),textures_.data());
@@ -220,8 +217,11 @@ void Renderer::draw(const World& world,const Frame& f) {
         submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
     for(const Box& b:world.actors(f.time))
         submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
-    submit(f.player+Vec3{0,0.955f,0},{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,
-           true,-f.yaw,MeshKind::Player,f.walkPhase,f.walking);
+    if(!f.driving)
+        submit(f.player+Vec3{0,0.955f,0},{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,
+               true,-f.yaw,MeshKind::Player,f.walkPhase,f.walking);
+    submit(f.vehicle+Vec3{0,0.74f,0},{2.15f,1.48f,4.0f},{1,1,1},Material::Solid,
+           true,-f.vehicleHeading,MeshKind::CarA);
     glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
     glBindFramebuffer(GL_FRAMEBUFFER,shadowFbo_); glViewport(0,0,1024,1024);
     glClear(GL_DEPTH_BUFFER_BIT); glUseProgram(shadow_);
@@ -229,6 +229,15 @@ void Renderer::draw(const World& world,const Frame& f) {
     for(unsigned m=0;m<meshCount;++m) uploadAndDraw(casters_[m],static_cast<MeshKind>(m));
     glBindFramebuffer(GL_FRAMEBUFFER,0); glViewport(0,0,f.width,f.height);
     glClearColor(0.66f,0.77f,0.83f,1); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glUseProgram(sky_); glBindVertexArray(vao_);
+    Vec3 forward=normalized(f.target-f.eye), right=normalized(cross(forward,{0,1,0})), up=cross(right,forward);
+    auto uniformVec=[&](const char* name,Vec3 v) {
+        glUniform3f(glGetUniformLocation(sky_,name),v.x,v.y,v.z);
+    };
+    uniformVec("uForward",forward); uniformVec("uRight",right); uniformVec("uUp",up);
+    glUniform1f(glGetUniformLocation(sky_,"uAspect"),static_cast<float>(f.width)/f.height);
+    glDrawArrays(GL_TRIANGLES,0,3);
+    glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE);
     glUseProgram(scene_); matrix(scene_,"uViewProjection",vp); matrix(scene_,"uLightProjection",light);
     glUniform3f(glGetUniformLocation(scene_,"uEye"),f.eye.x,f.eye.y,f.eye.z);
     Vec3 lamp={std::floor(f.player.x/32)*32+6.8f,4.15f,std::floor(f.player.z/32)*32+8};
@@ -241,7 +250,13 @@ void Renderer::draw(const World& world,const Frame& f) {
         float uvScale=(i==0)?0.25f:((i==1 || i==3 || i==4)?0.5f:0.0f);
         glUniform1f(glGetUniformLocation(scene_,"uWorldUvScale"),uvScale);
         glBindTexture(GL_TEXTURE_2D,textures_[i]);
-        for(unsigned m=0;m<meshCount;++m) uploadAndDraw(batches_[m][i],static_cast<MeshKind>(m));
+        for(unsigned m=0;m<meshCount;++m) {
+            if(batches_[m][i].empty()) continue;
+            bool car=m>=static_cast<unsigned>(MeshKind::CarA) && m<=static_cast<unsigned>(MeshKind::CarC);
+            float roughness=car?0.28f:(i==static_cast<unsigned>(Material::Glass)?0.24f:0.78f);
+            glUniform1f(glGetUniformLocation(scene_,"uRoughness"),roughness);
+            uploadAndDraw(batches_[m][i],static_cast<MeshKind>(m));
+        }
     }
     drawUi(f);
 }
@@ -272,6 +287,15 @@ void Renderer::drawUi(const Frame& f) {
         uiCircle(c.stickX,c.stickY,c.radius*0.93f,{0.08f,0.15f,0.20f},0.35f);
         uiCircle(c.stickX+f.stickX*c.radius*0.63f,c.stickY+f.stickY*c.radius*0.63f,
                  c.radius*0.36f,{0.70f,0.86f,0.90f},0.60f);
+        if(f.canInteract) {
+            float x=c.actionX,y=c.actionY,r=c.actionRadius;
+            uiCircle(x,y,r,{0.10f,0.23f,0.27f},0.80f);
+            // A steering wheel marks vehicle entry and exit.
+            uiCircle(x,y,r*0.62f,{0.78f,0.91f,0.94f},0.95f);
+            uiCircle(x,y,r*0.47f,{0.10f,0.23f,0.27f},0.95f);
+            uiShape({x-r*0.45f,y-r*0.14f,x+r*0.45f,y-r*0.14f,x,y+r*0.43f},
+                    GL_TRIANGLES,{0.78f,0.91f,0.94f},0.95f);
+        }
     }
     uiCircle(c.pauseX,c.pauseY,c.pauseRadius,{0.08f,0.15f,0.20f},0.65f);
     float r=c.pauseRadius, x=c.pauseX,y=c.pauseY;

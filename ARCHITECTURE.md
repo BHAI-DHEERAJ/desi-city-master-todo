@@ -29,11 +29,16 @@ evicts distant cells. Commercial, residential, industrial, park and river cells
 have distinct layouts. Building and parked-car bounds support circle-versus-box collision.
 Movement is subdivided and resolved along each horizontal axis. The camera
 shortens its boom near obstacles. NPCs follow deterministic sidewalk paths.
+Map phases define contiguous district sectors and are loaded from
+`maps/phases/`. The runtime streams nearby geometry from those definitions.
+
+The `Game` layer handles entry and exit, vehicle acceleration, steering and
+collision. It serializes the player and vehicle state for local saving.
 
 ## Assets and tests
 
 `tools/generate_textures.py` writes deterministic RGB PPM files.
-`tools/generate_models.py` creates colored OBJ models and NPC LODs. Gradle stages
+`tools/generate_models.py` creates colored OBJ and MTL models and NPC LODs. Gradle stages
 shaders, textures, models and data into the APK. `src/mesh.cpp` triangulates
 OBJ faces and calculates missing normals. The host CMake target tests the
 world, movement, frustum and mesh parser without Android.

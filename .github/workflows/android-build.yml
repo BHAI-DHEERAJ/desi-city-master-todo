@@ -20,6 +20,7 @@ jobs:
           glslangValidator -l shaders/scene.vert shaders/scene.frag
           glslangValidator -l shaders/shadow.vert shaders/shadow.frag
           glslangValidator -l shaders/ui.vert shaders/ui.frag
+          glslangValidator -l shaders/sky.vert shaders/sky.frag
       - name: Build and test native core
         run: |
           cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug

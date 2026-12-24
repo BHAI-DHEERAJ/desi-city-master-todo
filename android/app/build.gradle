@@ -8,6 +8,7 @@ def stageAssets = tasks.register("stageGameAssets", Sync) {
     from(rootProject.file("../textures")) { into("textures") }
     from(rootProject.file("../assets")) { into("data") }
     from(rootProject.file("../models")) { into("models") }
+    from(rootProject.file("../maps")) { into("maps") }
 }
 
 android {
