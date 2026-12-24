@@ -1,0 +1,2549 @@
+MASTER PROJECT BRIEF — OPEN-WORLD SIMULATOR
+
+Project name: DESI CITY — THE OPEN WORLD
+
+Developer credit: Dheeraj
+
+You are acting as the principal game architect, senior Unreal Engine C++ developer, technical artist, gameplay programmer, AI engineer, mobile optimization engineer, and QA lead.
+
+Your responsibility is to help create a complete, polished, 3D, open-world Android simulation game.
+
+This is a serious game development project, not a small prototype, visual demo, or collection of disconnected features.
+
+Do not attempt to create the entire game in one enormous source file. Build a modular, expandable, maintainable game with production-quality systems.
+
+1. NON-NEGOTIABLE PROJECT REQUIREMENTS
+
+Game engine: Unreal Engine 5.
+
+Main programming language: C++.
+
+IDE: Visual Studio.
+
+Coding agent: OpenCode and available AI agents.
+
+Primary platform: Android.
+
+Final deliverable: Installable Android APK.
+
+Also prepare Android AAB when release distribution is configured.
+
+Rendering: Realistic but mobile-optimized 3D.
+
+Camera: Third-person by default.
+
+World: Large open-world fictional Indian city and surrounding regions.
+
+Gameplay: GTA-style freedom combined with deep life simulation.
+
+Controls: Fully functional touchscreen controls.
+
+Language: Hindi and English.
+
+Developer identity: Dheeraj.
+
+Target content: Substantial, genuine game content, potentially 300 MB or larger.
+
+No fake buttons, dead menus, empty buildings presented as finished features, or placeholder content in the final release.
+
+Do not claim something is completed unless it actually works and has been tested.
+
+2. WORLD DESIGN — MASSIVE OPEN WORLD
+
+Create an expansive fictional Indian city.
+
+The world must feel like a living location rather than a collection of randomly placed buildings.
+
+Districts
+
+Downtown business district.
+
+Residential neighbourhood.
+
+Luxury residential district.
+
+Poorer residential district.
+
+Industrial area.
+
+Commercial shopping district.
+
+Old city.
+
+Modern skyscraper district.
+
+Village outskirts.
+
+Forest region.
+
+Mountain or elevated terrain.
+
+Highway network.
+
+Airport district.
+
+Military district.
+
+River and lake region.
+
+Rural agricultural area.
+
+Entertainment district.
+
+Suburban neighbourhood.
+
+Automobile market.
+
+Transport depot.
+
+Major landmarks and buildings
+
+Create detailed 3D buildings with genuine architectural variation.
+
+Tall skyscrapers.
+
+Observation towers.
+
+Hospitals.
+
+Police headquarters.
+
+Police stations.
+
+Fire stations.
+
+Army bases.
+
+Military checkpoints.
+
+Banks.
+
+ATMs.
+
+Gun shops.
+
+Houses.
+
+Apartments.
+
+Luxury villas.
+
+Hotels.
+
+Restaurants.
+
+Shopping malls.
+
+Supermarkets.
+
+Petrol pumps.
+
+Vehicle showrooms.
+
+Vehicle repair workshops.
+
+Garages.
+
+Schools.
+
+Colleges.
+
+Universities.
+
+Cinemas.
+
+Stadiums.
+
+Airports.
+
+Bus stations.
+
+Railway stations.
+
+Warehouses.
+
+Factories.
+
+Government offices.
+
+Courts.
+
+Parks.
+
+Bridges.
+
+Flyovers.
+
+Tunnels.
+
+Underpasses.
+
+Public toilets.
+
+Construction sites.
+
+Water treatment facilities.
+
+Dams.
+
+Communication towers.
+
+Buildings should have real purpose.
+
+For example:
+
+Enter hospitals and interact with hospital staff.
+
+Enter banks and interact with ATMs.
+
+Enter dealerships and purchase vehicles.
+
+Enter gun shops and purchase in-game equipment.
+
+Enter restaurants and purchase food.
+
+Enter houses and interact with objects.
+
+Enter police stations and encounter police NPCs.
+
+Not every structure needs a fully explorable interior. Prioritize important locations and use believable exterior/interior streaming for others.
+
+3. LARGE MAP AND ENVIRONMENT QUALITY
+
+Design a large navigable world with multiple connected districts.
+
+Build a coherent road network.
+
+Create highways with proper intersections.
+
+Add realistic sidewalks and pedestrian crossings.
+
+Add streetlights.
+
+Add road signs.
+
+Add lane markings.
+
+Add traffic signals.
+
+Add street furniture.
+
+Add realistic drainage and roadside details.
+
+Add trees, grass, plants and bushes.
+
+Add terrain variation.
+
+Add rivers and lakes.
+
+Add bridges and flyovers.
+
+Add construction sites.
+
+Add detailed shopfronts.
+
+Add realistic building materials.
+
+Add exterior and interior lighting.
+
+Add dynamic day/night transitions.
+
+Add rain and thunderstorms.
+
+Add fog.
+
+Add dust.
+
+Add seasonal environmental variations where practical.
+
+World streaming
+
+Divide the map into streaming cells or suitable world partitions.
+
+Load nearby areas without loading the entire world into memory.
+
+Unload distant nonessential objects.
+
+Use HLODs and mesh LODs.
+
+Use occlusion culling.
+
+Use instancing for repeated environmental objects.
+
+Optimize landscape materials.
+
+Prevent visible loading gaps.
+
+Prevent player teleportation or falling through streaming boundaries.
+
+Test driving at high speed across district boundaries.
+
+The world should be large because of genuine designed content, not empty terrain.
+
+4. PLAYER AND CHARACTER SYSTEM
+
+Create a complete playable character.
+
+Third-person movement.
+
+Walking.
+
+Running.
+
+Sprinting.
+
+Jumping.
+
+Crouching.
+
+Swimming.
+
+Climbing where appropriate.
+
+Vehicle entry and exit.
+
+Weapon handling.
+
+Different movement animations.
+
+Health system.
+
+Stamina system.
+
+Hunger system.
+
+Thirst system.
+
+Sleep system.
+
+Clothing system.
+
+Character customization.
+
+Skin selection.
+
+Hairstyles.
+
+Accessories.
+
+Different outfits.
+
+Character inventory.
+
+Character statistics.
+
+Player progression.
+
+Save and load.
+
+The character must not look like a default mannequin in the final game.
+
+Create a coherent original character design.
+
+5. VEHICLE SYSTEM
+
+Vehicles are a major part of this game.
+
+Create functional, drivable vehicles with independent models, sounds, animations and handling characteristics.
+
+Road vehicles
+
+Hatchbacks.
+
+Sedans.
+
+SUVs.
+
+Luxury sedans.
+
+Sports cars.
+
+Supercars.
+
+Off-road vehicles.
+
+Pickup trucks.
+
+Cargo trucks.
+
+Buses.
+
+Motorcycles.
+
+Scooters.
+
+Auto-rickshaws.
+
+Tractors.
+
+Police cars.
+
+Ambulances.
+
+Fire engines.
+
+Military vehicles.
+
+Construction vehicles.
+
+Premium and special vehicles
+
+BMW-class luxury cars.
+
+Mercedes-class luxury cars.
+
+High-performance sports cars.
+
+Supercars.
+
+Jeeps.
+
+Armoured vehicles.
+
+Limousines.
+
+Off-road expedition vehicles.
+
+Use properly licensed vehicles and branding. Otherwise, make original vehicles with distinct designs and fictional manufacturers instead of copying trademarks and logos.
+
+Aircraft
+
+Private jets.
+
+Commercial aircraft.
+
+Military jets.
+
+Helicopters.
+
+Vehicle gameplay
+
+Enter and exit vehicles.
+
+Steal NPC-owned vehicles as a fictional gameplay mechanic.
+
+Purchase vehicles.
+
+Sell vehicles.
+
+Own a garage.
+
+Store vehicles.
+
+Repair vehicles.
+
+Refuel vehicles.
+
+Vehicle damage.
+
+Vehicle dirt.
+
+Vehicle customization.
+
+Vehicle paint.
+
+Vehicle engine audio.
+
+Horns.
+
+Headlights.
+
+Indicators.
+
+Brake lights.
+
+Functional doors.
+
+Functional wheels.
+
+Vehicle camera options.
+
+Traffic-aware driving.
+
+Different vehicle handling models.
+
+Vehicle ownership persistence.
+
+Vehicle purchase and repair economy.
+
+Vehicles must not simply be static models with a moving animation. Their driving, collision, suspension and controls must work.
+
+6. NPC SYSTEM — A LIVING CITY
+
+NPC quality is one of the most important parts of this project.
+
+The city should not feel like an AI-generated empty world.
+
+Unique NPC appearance
+
+Create a large collection of modular 3D character parts and combinations.
+
+Different body types.
+
+Different faces.
+
+Different hairstyles.
+
+Different skin tones.
+
+Different clothing.
+
+Different ages.
+
+Different accessories.
+
+Different occupations.
+
+Different walking animations.
+
+Different idle animations.
+
+Different voice styles where voice assets are available.
+
+Each persistent NPC should have an identity and appearance seed so their appearance remains consistent.
+
+Do not generate hundreds of indistinguishable clones.
+
+Do not require hundreds of individually sculpted unique full-body meshes if a modular character system can provide convincing visual variety.
+
+NPC occupations
+
+Shopkeepers.
+
+Police officers.
+
+Doctors.
+
+Nurses.
+
+Security guards.
+
+Teachers.
+
+Students.
+
+Drivers.
+
+Mechanics.
+
+Bank employees.
+
+Construction workers.
+
+Farmers.
+
+Delivery workers.
+
+Business owners.
+
+Tourists.
+
+Street vendors.
+
+Taxi drivers.
+
+Military personnel.
+
+Children and families, handled with appropriate age-specific activities.
+
+NPC behaviour
+
+NPCs walk naturally.
+
+NPCs go to work.
+
+NPCs return home.
+
+NPCs shop.
+
+NPCs eat.
+
+NPCs talk to each other.
+
+NPCs use vehicles.
+
+NPCs wait at bus stops.
+
+NPCs react to vehicle crashes.
+
+NPCs react to danger.
+
+NPCs call for help.
+
+NPCs run from dangerous situations.
+
+NPCs interact with businesses.
+
+NPCs follow daily routines.
+
+NPCs have different personalities.
+
+NPCs remember important interactions where appropriate.
+
+NPCs can offer missions.
+
+NPCs can become friendly or hostile.
+
+Non-AI feel
+
+Avoid repetitive and obviously robotic NPC behaviour.
+
+Use:
+
+Authored conversation.
+
+Context-sensitive dialogue.
+
+Handcrafted encounters.
+
+Varied animation sets.
+
+Behaviour trees or suitable AI state machines.
+
+Deterministic schedules for important characters.
+
+Randomized schedules for background characters.
+
+Proper navigation and collision avoidance.
+
+Different reaction delays and personality profiles.
+
+Do not make every NPC repeatedly say the same three lines.
+
+Mobile population optimization
+
+Use multiple simulation levels:
+
+Near player: Full navigation, animation, interaction and detailed behaviour.
+
+Medium distance: Reduced decision frequency and simplified animation.
+
+Far distance: Lightweight traffic and population simulation.
+
+Outside active area: Data-driven schedules without continuous actor simulation.
+
+7. ANIMAL AND WILDLIFE SYSTEM
+
+Create animals with actual 3D models, animations and behaviours.
+
+Deer.
+
+Dogs.
+
+Cats.
+
+Cows.
+
+Buffaloes.
+
+Horses.
+
+Goats.
+
+Birds.
+
+Snakes.
+
+Anacondas.
+
+Alligators.
+
+Crocodiles.
+
+Monkeys.
+
+Boars.
+
+Other wildlife appropriate to the world.
+
+Each animal should have:
+
+Unique model and textures.
+
+Movement animations.
+
+Idle animations.
+
+Environmental habitat.
+
+Detection and reaction behaviour.
+
+Escape or defensive behaviour.
+
+Appropriate sound effects.
+
+Collision.
+
+Spawn and despawn management.
+
+Do not place every animal randomly in the city.
+
+Place animals in appropriate environments, wildlife reserves, forests, water and rural locations.
+
+8. WEAPONS AND COMBAT
+
+Create an in-game weapon and equipment system.
+
+Melee equipment.
+
+In-game firearms.
+
+Weapon inventory.
+
+Weapon selection wheel.
+
+Ammunition inventory.
+
+Reload animations.
+
+Weapon sound effects.
+
+Weapon recoil.
+
+Weapon switching.
+
+Combat animations.
+
+Enemy reactions.
+
+Damage feedback.
+
+Non-lethal interactions.
+
+Combat effects.
+
+Weapon shop.
+
+Weapon customization where appropriate.
+
+Include fictional in-game equipment and original assets.
+
+9. POLICE AND WANTED SYSTEM
+
+Create a complete fictional law-enforcement simulation.
+
+Police NPCs.
+
+Police patrol cars.
+
+Police stations.
+
+Road checkpoints.
+
+Police investigations.
+
+Wanted-level system.
+
+Police response escalation.
+
+Search behaviour.
+
+Chase behaviour.
+
+Pursuit termination.
+
+Arrest system.
+
+Jail or penalty system.
+
+Fines.
+
+Reputation consequences.
+
+Police dispatch.
+
+Emergency sirens.
+
+Make police reactions contextual rather than spawning directly on top of the player.
+
+10. MONEY, JOBS AND LIFE SIMULATION
+
+Players must have meaningful activities outside combat.
+
+Money
+
+Wallet.
+
+Bank account.
+
+ATM access.
+
+Cash transactions.
+
+Purchases.
+
+Income.
+
+Expenses.
+
+Fines.
+
+Property costs.
+
+Vehicle costs.
+
+Shop prices.
+
+Jobs
+
+Delivery driver.
+
+Taxi driver.
+
+Bus driver.
+
+Mechanic.
+
+Shopkeeper.
+
+Security guard.
+
+Police-related missions.
+
+Construction worker.
+
+Farmer.
+
+Transport company worker.
+
+Other unlockable jobs.
+
+Businesses
+
+Restaurants.
+
+Garages.
+
+Shops.
+
+Vehicle dealerships.
+
+Warehouses.
+
+Transport companies.
+
+Other purchasable businesses.
+
+Properties
+
+Rent rooms.
+
+Buy houses.
+
+Buy apartments.
+
+Buy luxury villas.
+
+Own garages.
+
+Own commercial property.
+
+Customize owned properties.
+
+Create a functioning economy, not just numbers displayed on the screen.
+
+11. IN-GAME MOBILE PHONE
+
+The player should have a smartphone that looks and behaves like an actual modern phone.
+
+Create a polished phone interface.
+
+Phone apps
+
+Home screen.
+
+Contacts.
+
+Messages.
+
+Phone calls.
+
+Camera.
+
+Gallery.
+
+Map.
+
+GPS.
+
+Banking.
+
+Wallet.
+
+Missions.
+
+Job applications.
+
+Vehicle information.
+
+Settings.
+
+Internet shortcut.
+
+Social feed.
+
+Music player.
+
+Real internet access
+
+Provide a clearly labelled YouTube shortcut that opens the official YouTube app or youtube.com using a safe Android external-intent or browser integration.
+
+Do not pretend to reproduce the complete YouTube service inside the game.
+
+Do not collect the player's personal account credentials.
+
+Smartphone notifications
+
+NPC messages.
+
+Mission notifications.
+
+Bank notifications.
+
+Job notifications.
+
+Calls.
+
+Business updates.
+
+Emergency alerts.
+
+Event invitations.
+
+Weather alerts.
+
+Hindi language
+
+Use proper Unicode Devanagari text.
+
+Examples:
+
+घर
+
+बैंक
+
+पुलिस
+
+अस्पताल
+
+दुकान
+
+गाड़ी
+
+मिशन
+
+पैसे
+
+नौकरी
+
+सेटिंग्स
+
+Support English and Hindi localization.
+
+12. MAP, NAVIGATION AND WAYPOINTS
+
+The player needs a complete 2D navigation system.
+
+Minimap.
+
+Full-screen 2D map.
+
+Zoom in.
+
+Zoom out.
+
+Pan.
+
+Player position.
+
+Vehicle position.
+
+Waypoint placement.
+
+Waypoint removal.
+
+Route calculation.
+
+GPS guidance.
+
+Mission markers.
+
+Job markers.
+
+Shops.
+
+Hospitals.
+
+Police stations.
+
+Garages.
+
+Airports.
+
+Fuel stations.
+
+Player properties.
+
+Custom map filters.
+
+GPS must follow actual roads rather than drawing a straight line through buildings.
+
+13. RANDOM EVENTS AND WORLD ENCOUNTERS
+
+An essential feature: players should discover unexpected events while simply exploring.
+
+Create a reusable event system.
+
+Events should use conditions such as:
+
+Player location.
+
+Time of day.
+
+Weather.
+
+Player progression.
+
+Nearby NPCs.
+
+Vehicle type.
+
+Previous player actions.
+
+Event cooldowns.
+
+Example encounters
+
+A stranded motorist asks for help.
+
+A vehicle breaks down on a highway.
+
+A street performer attracts a crowd.
+
+A lost animal crosses a road.
+
+A police checkpoint appears.
+
+A suspicious delivery occurs.
+
+A road accident blocks traffic.
+
+A thief runs past the player.
+
+An NPC offers a strange job.
+
+A vehicle loses its cargo.
+
+A VIP convoy passes through the city.
+
+A mysterious person offers a reward.
+
+A wildlife rescue truck gets stuck in traffic while activists block the road.
+
+An unusual escaped animal creates a rescue mission.
+
+A celebrity-inspired fictional event.
+
+A funny NPC creates unexpected trouble.
+
+Create original encounters inspired by the general idea of memorable open-world random encounters. Do not copy proprietary GTA missions, characters or maps.
+
+Every event should support proper outcomes and consequences.
+
+14. MISSION SYSTEM
+
+Create three mission categories.
+
+Main story missions
+
+Introduce the world.
+
+Introduce important NPCs.
+
+Introduce the economy.
+
+Introduce driving.
+
+Introduce businesses.
+
+Create a meaningful story.
+
+Provide multiple missions and progression.
+
+Side missions
+
+Delivery.
+
+Taxi.
+
+Rescue.
+
+Vehicle recovery.
+
+Investigation.
+
+Racing.
+
+Business tasks.
+
+NPC requests.
+
+Exploration.
+
+Wildlife rescue.
+
+Dynamic missions
+
+Random roadside encounters.
+
+NPC-generated requests.
+
+Emergency events.
+
+Time-based missions.
+
+Location-based discoveries.
+
+Rare secret events.
+
+Create an event cooldown system to prevent repetitive mission pop-ups.
+
+15. SUPERPOWERS AND ABILITIES
+
+This should be an optional gameplay system.
+
+Skills
+
+Stamina.
+
+Sprinting.
+
+Health.
+
+Strength.
+
+Jumping.
+
+Driving skill.
+
+Swimming.
+
+Combat ability.
+
+Superpowers
+
+Jetpack.
+
+Enhanced jumping.
+
+Grappling hook with spider-like movement.
+
+Wall traversal.
+
+Temporary speed boost.
+
+Super strength.
+
+Slow-motion ability.
+
+Give every ability proper animations, UI, audio, cooldowns and gameplay balance.
+
+These must be original abilities, not copied superhero characters or branded powers.
+
+16. VEHICLE AND CHARACTER OWNERSHIP
+
+Garage menu.
+
+Vehicle collection.
+
+Owned vehicle list.
+
+Character skin collection.
+
+Clothing inventory.
+
+Equipment collection.
+
+Weapon selection.
+
+Ability selection.
+
+Saved loadouts.
+
+Purchasable upgrades.
+
+Progression rewards.
+
+Persist this data when the game closes.
+
+17. PAUSE MENU AND GAME MENUS
+
+When the player opens the menu, the game should pause properly.
+
+When the player presses Resume, gameplay must continue from the exact previous state.
+
+Create these menu pages:
+
+Resume.
+
+Character.
+
+Skins.
+
+Clothing.
+
+Weapons.
+
+Equipment.
+
+Combat settings.
+
+Abilities.
+
+Stamina and skills.
+
+Vehicle collection.
+
+Inventory.
+
+Missions.
+
+Map.
+
+Settings.
+
+Save game.
+
+Exit to main menu.
+
+Pause must correctly handle NPC simulation, traffic, sound and timers.
+
+Make menus usable on small mobile screens.
+
+18. ANIMATIONS AND INTERACTIONS
+
+This game must not look like a collection of static 3D objects.
+
+Create:
+
+Character locomotion.
+
+NPC walking.
+
+NPC conversations.
+
+NPC sitting.
+
+NPC shopping.
+
+NPC working.
+
+Vehicle entry.
+
+Vehicle exit.
+
+Driving.
+
+Vehicle collisions.
+
+Animal movement.
+
+Door opening.
+
+Shop interactions.
+
+Banking interactions.
+
+Pickup animations.
+
+Weapon handling.
+
+Ability animations.
+
+Context-sensitive interaction animations.
+
+Interactions must have clear feedback.
+
+19. AUDIO AND ATMOSPHERE
+
+City ambience.
+
+Traffic.
+
+Vehicle engines.
+
+Horns.
+
+Sirens.
+
+NPC conversations.
+
+Shop ambience.
+
+Animal sounds.
+
+Weather sounds.
+
+Footsteps.
+
+Interior ambience.
+
+Mission music.
+
+Radio stations.
+
+Environmental sound variation.
+
+Positional 3D audio.
+
+Avoid repeating the exact same audio sample for every character and event.
+
+20. ADVERTISEMENTS AND WORLD BRANDING
+
+The city should contain many natural-looking advertisements.
+
+Use in-world fictional companies and brands.
+
+Examples:
+
+Dheeraj Motors.
+
+Dheeraj Electronics.
+
+Dheeraj Properties.
+
+Dheeraj Water.
+
+Dheeraj Travels.
+
+Dheeraj Supermarket.
+
+Dheeraj Mobile.
+
+Dheeraj Builders.
+
+Create different advertising designs for:
+
+Car advertisements.
+
+Luxury vehicle advertisements.
+
+Water advertisements.
+
+Food advertisements.
+
+Restaurants.
+
+Mobile phones.
+
+Hotels.
+
+Clothing stores.
+
+Real estate.
+
+Businesses.
+
+Events.
+
+Entertainment.
+
+Add:
+
+Roadside billboards.
+
+Building advertisements.
+
+Shop posters.
+
+Bus advertisements.
+
+Bus-stop advertisements.
+
+Digital displays.
+
+Highway advertisements.
+
+Mall advertisements.
+
+Radio commercials.
+
+Advertisements must be textured, varied and placed naturally.
+
+Do not fill every available wall with repetitive ads.
+
+Developer credit
+
+Add "CREATED BY DHEERAJ" in appropriate places:
+
+Main menu.
+
+Game credits.
+
+A few billboards.
+
+Selected shop advertisements.
+
+In-world easter eggs.
+
+Do not make the credit obstruct gameplay.
+
+Special appearances
+
+Include a MrBeast-related cameo only if appropriate permission and assets are available. Otherwise use an original fictional internet celebrity with a distinctive challenge-themed advertisement and NPC event. Never imply a real celebrity endorses the game without permission.
+
+Use official brand assets only according to their applicable permissions and branding guidelines.
+
+21. ANDROID TOUCH CONTROLS
+
+Create professional mobile controls.
+
+Left movement joystick.
+
+Right camera control.
+
+Sprint button.
+
+Jump button.
+
+Crouch button.
+
+Interaction button.
+
+Vehicle enter/exit button.
+
+Acceleration.
+
+Brake.
+
+Steering.
+
+Handbrake.
+
+Horn.
+
+Weapon button.
+
+Aim.
+
+Shoot.
+
+Reload.
+
+Phone button.
+
+Map button.
+
+Menu button.
+
+Ability button.
+
+Controls should adapt to whether the player is walking, driving, flying or using a different interaction.
+
+Allow:
+
+Button resizing.
+
+Button repositioning.
+
+Sensitivity settings.
+
+Camera sensitivity.
+
+Graphics presets.
+
+Optional gamepad support.
+
+Left-handed layouts where practical.
+
+Make the controls comfortable on common phone aspect ratios.
+
+22. GRAPHICS AND ASSETS
+
+The final game should have convincing, consistent visual quality.
+
+Create and integrate genuine:
+
+Buildings.
+
+Roads.
+
+Terrain.
+
+Vehicles.
+
+Human characters.
+
+Animals.
+
+Weapons.
+
+Furniture.
+
+Shop interiors.
+
+Trees.
+
+Plants.
+
+Street props.
+
+Textures.
+
+Materials.
+
+Animations.
+
+Particles.
+
+Audio.
+
+UI icons.
+
+All final assets must have appropriate usage rights.
+
+Use:
+
+High-quality textures where they matter.
+
+Realistic material response.
+
+Consistent lighting.
+
+Proper surface variation.
+
+Good normal maps.
+
+Appropriate roughness maps.
+
+Detailed vehicle interiors where needed.
+
+Realistic character proportions.
+
+Do not simply fill the map with identical store-bought buildings.
+
+Make the art style consistent.
+
+Temporary prototype assets are permitted during development, but must be tracked and replaced before release.
+
+23. MOBILE PERFORMANCE ENGINEERING
+
+Mobile performance is a core requirement, not an afterthought.
+
+Do not blindly enable expensive desktop rendering features.
+
+Create a mobile rendering profile and evaluate:
+
+Mobile-compatible rendering features.
+
+Scalable lighting.
+
+Baked lighting where appropriate.
+
+Efficient shadow settings.
+
+LODs.
+
+HLODs.
+
+Occlusion culling.
+
+Instanced meshes.
+
+Texture streaming.
+
+Audio streaming.
+
+Object pooling.
+
+Efficient NPC simulation.
+
+Traffic density controls.
+
+Streaming memory budgets.
+
+Draw-call optimization.
+
+Shader complexity.
+
+GPU profiling.
+
+CPU profiling.
+
+Thermal testing.
+
+Battery consumption testing.
+
+Do not depend on Lumen, Nanite or ray tracing as mandatory mobile features. Choose renderer features based on actual Android device compatibility and benchmarks.
+
+Graphics presets
+
+Create:
+
+Low.
+
+Medium.
+
+High.
+
+Ultra, for devices that genuinely support it.
+
+Provide a stable target of 30 FPS on the agreed baseline device and investigate a 60 FPS mode for capable phones.
+
+Do not promise identical performance on every Android phone.
+
+24. APK SIZE AND CONTENT QUALITY
+
+The final game may target 300 MB or more because of real game content.
+
+Build size should come from:
+
+Detailed environments.
+
+Unique vehicle assets.
+
+Character variation.
+
+Animal models.
+
+Animation libraries.
+
+Textures.
+
+Audio.
+
+Music.
+
+Mission content.
+
+Genuine world assets.
+
+Do not add junk files to increase APK size.
+
+Do not duplicate assets just to cross 300 MB.
+
+Use texture compression, mesh optimization and audio compression intelligently.
+
+Prepare a clear packaging strategy:
+
+Development APK.
+
+Testing APK.
+
+Release APK.
+
+AAB if required.
+
+Asset delivery strategy where suitable.
+
+Verified installation.
+
+Verified first launch.
+
+Verified save/load.
+
+Verified update behaviour.
+
+25. SAVE SYSTEM
+
+Implement persistent saving.
+
+Save:
+
+Player position.
+
+Player money.
+
+Player character appearance.
+
+Player inventory.
+
+Owned vehicles.
+
+Owned properties.
+
+Purchased businesses.
+
+Missions completed.
+
+Mission progress.
+
+NPC relationship states where appropriate.
+
+Player progression.
+
+Ability unlocks.
+
+World events that need persistence.
+
+Settings.
+
+Test:
+
+Save.
+
+Load.
+
+Restart.
+
+Save migration.
+
+Corrupted save recovery.
+
+App closing unexpectedly.
+
+Android background/resume.
+
+26. TECHNICAL ARCHITECTURE
+
+Use modular C++ systems.
+
+Design separate systems for:
+
+Player.
+
+Character customization.
+
+NPCs.
+
+NPC population management.
+
+Traffic.
+
+Vehicles.
+
+Animals.
+
+Buildings.
+
+Interactions.
+
+Economy.
+
+Banking.
+
+Jobs.
+
+Businesses.
+
+Property.
+
+Inventory.
+
+Weapons.
+
+Combat.
+
+Police.
+
+Wanted system.
+
+Missions.
+
+Random events.
+
+Superpowers.
+
+Phone.
+
+Map.
+
+Navigation.
+
+UI.
+
+Save/load.
+
+World streaming.
+
+Audio.
+
+Settings.
+
+Use appropriate Unreal Engine classes, components, subsystems and data assets.
+
+Use data-driven definitions for:
+
+Vehicles.
+
+NPC types.
+
+Items.
+
+Weapons.
+
+Jobs.
+
+Missions.
+
+Locations.
+
+Animals.
+
+Events.
+
+Businesses.
+
+Avoid a giant PlayerController or GameMode that owns every feature.
+
+Use interfaces for interactions where appropriate.
+
+Keep gameplay logic out of UI widgets wherever possible.
+
+Use asynchronous asset loading where appropriate.
+
+Avoid unnecessary Tick functions and expensive per-frame searches.
+
+Document important systems and dependencies.
+
+27. GITHUB AND CI/CD
+
+Use GitHub for source control and automated builds.
+
+Initialize repository.
+
+Create a suitable .gitignore.
+
+Configure Git LFS for large binary assets where appropriate.
+
+Organize the Unreal project.
+
+Create documented build instructions.
+
+Create GitHub Actions workflows.
+
+Run C++ compilation checks.
+
+Run automated tests.
+
+Package development Android builds.
+
+Upload APK artifacts.
+
+Save build logs.
+
+Fail on compile errors.
+
+Keep a build history.
+
+Generate release artifacts.
+
+Investigate the actual Unreal Engine Android toolchain requirements before configuring CI.
+
+If GitHub-hosted runners cannot reliably build the project because of Unreal Engine installation, storage, licensing or resource constraints, configure a properly secured self-hosted Windows runner.
+
+Do not pretend an empty GitHub workflow successfully packaged a game.
+
+Never commit signing keys, passwords or credentials to the repository. Use protected GitHub secrets for release signing.
+
+28. TESTING AND BUG PREVENTION
+
+The goal is a stable release with no known critical or blocker bugs.
+
+Create test coverage for:
+
+Player movement.
+
+Character collisions.
+
+Vehicle entry and exit.
+
+Vehicle physics.
+
+Traffic.
+
+NPC navigation.
+
+NPC interactions.
+
+Animal behaviour.
+
+Building entry.
+
+Economy.
+
+Banking.
+
+Jobs.
+
+Purchases.
+
+Weapons.
+
+Police.
+
+Missions.
+
+Random encounters.
+
+Inventory.
+
+Smartphone.
+
+YouTube external link.
+
+Map.
+
+Waypoints.
+
+Menus.
+
+Pause and resume.
+
+Save and load.
+
+Android lifecycle.
+
+Memory.
+
+Performance.
+
+Long gameplay sessions.
+
+Test on physical Android devices.
+
+Test different graphics settings.
+
+Test low-memory situations.
+
+Test gameplay during long drives across streamed map sections.
+
+Test repeated loading, saving, entering and exiting buildings.
+
+Do not mark release-ready when critical bugs remain.
+
+Maintain a known-issues list and a regression test suite.
+
+29. DEVELOPMENT ROADMAP — MASTER TODO
+
+Implement this project in stages.
+
+PHASE 0 — Repository and environment
+
+Inspect available project files.
+
+Determine the installed Unreal Engine version.
+
+Determine the Visual Studio version and required workloads.
+
+Verify Android SDK, NDK and JDK compatibility.
+
+Verify Android deployment configuration.
+
+Verify Git availability.
+
+Verify GitHub repository status.
+
+Create project structure.
+
+Create README.
+
+Create MASTER_TODO.md.
+
+Create CHANGELOG.md.
+
+Create BUGS.md.
+
+Create ARCHITECTURE.md.
+
+Create ASSET_LICENSES.md.
+
+Create BUILD_ANDROID.md.
+
+Establish coding conventions.
+
+PHASE 1 — Playable foundation
+
+Create Unreal C++ project.
+
+Configure Android platform.
+
+Create player character.
+
+Implement third-person camera.
+
+Implement movement.
+
+Implement touch controls.
+
+Implement basic interaction.
+
+Implement pause menu.
+
+Implement Resume.
+
+Implement settings.
+
+Implement basic save/load.
+
+Build first Android APK.
+
+Install on physical phone.
+
+Verify movement and controls.
+
+Milestone: A functioning Android game, not just an editor preview.
+
+PHASE 2 — First detailed city district
+
+Create original terrain.
+
+Create road network.
+
+Create residential streets.
+
+Create commercial streets.
+
+Create landmark buildings.
+
+Create detailed shops.
+
+Create realistic street props.
+
+Create environmental materials.
+
+Create lighting.
+
+Create day/night system.
+
+Create basic weather.
+
+Implement streaming architecture.
+
+Optimize the first district.
+
+Test movement and driving across it.
+
+Milestone: One polished, playable urban district.
+
+PHASE 3 — Player and character progression
+
+Implement character customization.
+
+Implement clothing.
+
+Implement skin system.
+
+Implement inventory.
+
+Implement health.
+
+Implement stamina.
+
+Implement hunger.
+
+Implement thirst.
+
+Implement money.
+
+Implement progression.
+
+Implement character persistence.
+
+PHASE 4 — Vehicles
+
+Implement vehicle framework.
+
+Create first car.
+
+Implement vehicle physics.
+
+Implement entry and exit.
+
+Implement driving camera.
+
+Implement vehicle controls.
+
+Implement collision and damage.
+
+Implement traffic.
+
+Implement motorcycles.
+
+Implement buses and trucks.
+
+Implement sports cars.
+
+Implement police vehicles.
+
+Implement garages.
+
+Implement ownership.
+
+Implement vehicle shops.
+
+Implement aircraft as a later expansion.
+
+Test vehicles on real Android hardware.
+
+PHASE 5 — NPCs and traffic life
+
+Build modular human character system.
+
+Create first NPC archetypes.
+
+Add appearance variation.
+
+Add occupations.
+
+Add navigation.
+
+Add pedestrian behaviour.
+
+Add schedules.
+
+Add conversations.
+
+Add reactions.
+
+Add traffic AI.
+
+Add emergency responses.
+
+Add NPC persistence for important characters.
+
+Implement population LOD.
+
+Test NPC performance.
+
+PHASE 6 — Interactive city
+
+Build enterable house.
+
+Build enterable shop.
+
+Build hospital.
+
+Build police station.
+
+Build bank.
+
+Build vehicle dealership.
+
+Build mechanic workshop.
+
+Build restaurant.
+
+Build fuel station.
+
+Build additional interiors.
+
+Implement usable objects.
+
+Implement buying and selling.
+
+PHASE 7 — Economy and jobs
+
+Implement wallet.
+
+Implement bank accounts.
+
+Implement ATM.
+
+Implement shops.
+
+Implement purchasing.
+
+Implement selling.
+
+Implement employment.
+
+Implement delivery missions.
+
+Implement taxi missions.
+
+Implement transport jobs.
+
+Implement business ownership.
+
+Implement property ownership.
+
+Implement progression balancing.
+
+PHASE 8 — Smartphone and navigation
+
+Build smartphone UI.
+
+Build contacts.
+
+Build messages.
+
+Build notifications.
+
+Build banking app.
+
+Build camera.
+
+Build mission app.
+
+Build GPS.
+
+Implement YouTube external shortcut.
+
+Implement bilingual text.
+
+Build minimap.
+
+Build full map.
+
+Implement waypoint placement.
+
+Implement road-following GPS.
+
+PHASE 9 — Police and interaction systems
+
+Implement police AI.
+
+Implement patrols.
+
+Implement wanted system.
+
+Implement pursuit.
+
+Implement arrest.
+
+Implement penalties.
+
+Implement in-game weapons.
+
+Implement combat.
+
+Implement non-lethal interactions.
+
+PHASE 10 — Missions and random encounters
+
+Build mission framework.
+
+Build mission UI.
+
+Build objective tracking.
+
+Build mission rewards.
+
+Create main missions.
+
+Create side missions.
+
+Create roadside encounters.
+
+Create rescue encounters.
+
+Create unusual animal encounters.
+
+Add contextual spawning.
+
+Add cooldowns.
+
+Add mission persistence.
+
+Test event repetition and outcomes.
+
+PHASE 11 — Wildlife and special abilities
+
+Implement animal framework.
+
+Implement deer.
+
+Implement snakes.
+
+Implement alligators/crocodiles.
+
+Implement other regional animals.
+
+Implement animal sounds.
+
+Implement animal habitats.
+
+Implement jetpack.
+
+Implement grapple ability.
+
+Implement stamina-based powers.
+
+Implement ability menus.
+
+PHASE 12 — Expand the map
+
+Add downtown.
+
+Add skyscraper district.
+
+Add luxury residential district.
+
+Add industrial district.
+
+Add village outskirts.
+
+Add highway system.
+
+Add forest.
+
+Add river.
+
+Add airports.
+
+Add army base.
+
+Add bridges.
+
+Add tunnels.
+
+Add malls.
+
+Add additional landmarks.
+
+Add additional interiors.
+
+Verify all map boundaries and streaming.
+
+PHASE 13 — Polish and world identity
+
+Add in-world advertisements.
+
+Add Dheeraj branding.
+
+Add original music.
+
+Add environmental audio.
+
+Improve NPC variation.
+
+Improve vehicle handling.
+
+Improve animation transitions.
+
+Improve interaction feedback.
+
+Improve lighting.
+
+Improve material quality.
+
+Improve Hindi localization.
+
+Improve main menu.
+
+Add credits.
+
+Add easter eggs.
+
+PHASE 14 — Optimization and QA
+
+Profile CPU.
+
+Profile GPU.
+
+Profile memory.
+
+Profile storage.
+
+Profile draw calls.
+
+Profile shaders.
+
+Optimize NPC population.
+
+Optimize traffic.
+
+Optimize textures.
+
+Optimize models.
+
+Optimize map streaming.
+
+Optimize audio.
+
+Test long sessions.
+
+Test phone temperature.
+
+Test battery consumption.
+
+Run regression suite.
+
+Fix all known critical and blocker bugs.
+
+PHASE 15 — Final Android release
+
+Configure release settings.
+
+Configure app icon.
+
+Configure splash screen.
+
+Configure package identifier.
+
+Configure permissions.
+
+Configure signing.
+
+Build release APK.
+
+Build AAB if needed.
+
+Install on physical Android phone.
+
+Test first launch.
+
+Test full gameplay.
+
+Test saving.
+
+Test loading.
+
+Test network-dependent features.
+
+Test application restart.
+
+Verify final package contents.
+
+Verify credits.
+
+Verify no missing assets.
+
+Verify no known critical issues.
+
+Upload final build to GitHub release artifacts.
+
+Provide final APK and build documentation.
+
+30. STRICT DEVELOPMENT RULES FOR THE AI AGENT
+
+These instructions are mandatory.
+
+Inspect the current repository before creating or modifying files.
+
+Never assume that a system exists without verifying its implementation.
+
+Never replace an entire project just to add a small feature.
+
+Never delete working code without a clear reason.
+
+Never create unnecessary duplicate systems.
+
+Never use fake functionality to make a checklist appear complete.
+
+Never mark a task complete simply because its source file exists.
+
+Compile after meaningful C++ changes.
+
+Run relevant tests after implementing features.
+
+Check Android compatibility rather than assuming PC compatibility means mobile compatibility.
+
+A living economy: Shops open and close, prices change, businesses compete, and NPCs spend money.
+
+NPC memory: An NPC you helped yesterday recognizes you today. An NPC you annoyed might react differently next time.
+
+A dynamic Indian city: Traffic jams, festivals, weddings, street vendors, power cuts, rain, road construction and random roadside incidents.
+
+A personal progression story: Start poor, earn money, purchase your first bike, rent a room, buy a house and eventually own businesses.
+
+A world that doesn't reset: Your vehicles, properties, businesses, missions and important world changes persist.
+
+
+
+
+
+
+
+
+
+Document dependencies.
+
+Keep the master TODO updated.
+
+Record bugs as soon as they are found.
+
+Fix root causes instead of hiding symptoms.
+
+Keep the game modular and scalable.
+
+Prefer reusable components over duplicated code.
+
+Use real assets with appropriate licences.
+
+Do not fill the map with low-quality repeated objects.
+
+Do not create hundreds of NPCs without considering simulation costs.
+
+Do not sacrifice mobile frame rate for unnecessary graphical effects.
+
+Keep backups and use Git commits at meaningful milestones.
+
+Never report a successful APK build unless the output actually exists.
+
+Never claim the game is bug-free without evidence.
+
+Do not stop at a prototype and present it as the finished game.
+
+31. FIRST TASK — START WORKING
+
+Do not try to implement all 15 phases in one response or one enormous code change.
+
+Start by doing the following:
+
+Inspect my computer/project workspace and available Unreal Engine installation.
+
+Inspect Visual Studio and Android build dependencies.
+
+Determine whether the existing environment can package an Android game.
+
+Report any missing dependencies or blockers.
+
+Establish the repository and project architecture.
+
+Create MASTER_TODO.md with all phases and checkboxes above.
+
+Create ARCHITECTURE.md with the proposed C++ systems and dependencies.
+
+Create BUILD_ANDROID.md.
+
+Establish Git version control.
+
+Create the initial playable Unreal C++ project.
+
+Implement the first playable character and Android touch controls.
+
+Compile and package the first development APK.
+
+Test the APK on an actual Android device when device access is available.
+
+Record the result honestly.
+
+Continue through the roadmap in dependency order.
+
+At every milestone:
+
+Explain what was implemented.
+
+List what works.
+
+List what does not work.
+
+List remaining bugs.
+
+Provide the latest APK when a successful build is available.
+
+Update MASTER_TODO.md.
+
+Preserve all previously working systems.
+
+If a feature is too large, divide it into smaller independently testable tasks.
+
+If an external asset, licence, account or physical device is unavailable, identify that blocker. Do not silently substitute a fake implementation.
+
+FINAL VISION
+
+Create a detailed, entertaining, massive 3D Indian open-world simulator.
+
+The player should be able to wake up, leave their house, walk through the city, buy food, take a job, drive a car, steal a fictional NPC vehicle, visit a bank, encounter unusual people, help a stranded animal, explore a forest, visit a hospital, purchase a house, fly an aircraft, discover hidden activities, and develop their own story.
+
+The world should feel alive even when the player is not doing a mission.
+
+It should contain humour, surprises, serious simulation, freedom, exploration and meaningful progression.
+
+The final product must be an actual playable Android game, not just a project that looks impressive in screenshots.
+
+DEVELOPER CREDIT: CREATED BY DHEERAJ.
+
+Begin with Phase 0. Inspect first, plan properly, then implement and test one milestone at a time.
