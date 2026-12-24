@@ -11,6 +11,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate generated textures
         run: python3 tools/generate_textures.py --check
+      - name: Validate original models
+        run: python3 tools/generate_models.py --check
+      - name: Validate GLES shaders
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y glslang-tools
+          glslangValidator -l shaders/scene.vert shaders/scene.frag
+          glslangValidator -l shaders/shadow.vert shaders/shadow.frag
+          glslangValidator -l shaders/ui.vert shaders/ui.frag
       - name: Build and test native core
         run: |
           cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug

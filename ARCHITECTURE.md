@@ -10,7 +10,7 @@ Focus loss clears active touches. The game loop clamps long frame times.
 ## Rendering
 
 `Renderer` loads shader and texture assets, builds a shared cube mesh and
-loads the original bollard OBJ. Instances are grouped by mesh and material.
+loads the original OBJ models. Instances are grouped by mesh and material.
 The renderer performs a directional depth-map pass, then draws the visible
 scene with directional and local lighting, a filtered shadow lookup and
 distance fog. A separate 2D pass draws the touch controls.
@@ -18,19 +18,22 @@ distance fog. A separate 2D pass draws the touch controls.
 World-space UVs tile ground, road and concrete textures. Building facades
 use mesh UVs. Frustum planes cull bounding spheres before scene submission.
 The current point light represents a nearby street lamp. Shadow coverage is
-limited to the area around the player.
+limited to the area around the player. Player and NPC vertices carry joint IDs
+for a procedural walk cycle in both the scene and shadow passes. Distant NPCs
+use lower-detail meshes.
 
 ## World and movement
 
 `World` deterministically generates 32-metre cells around the player and
-evicts distant cells. Building bounds support circle-versus-box collision.
+evicts distant cells. Commercial, residential, industrial, park and river cells
+have distinct layouts. Building and parked-car bounds support circle-versus-box collision.
 Movement is subdivided and resolved along each horizontal axis. The camera
-shortens its boom near buildings. Character parts currently use a simple
-procedural walk cycle.
+shortens its boom near obstacles. NPCs follow deterministic sidewalk paths.
 
 ## Assets and tests
 
-`tools/generate_textures.py` writes deterministic RGB PPM files. Gradle stages
+`tools/generate_textures.py` writes deterministic RGB PPM files.
+`tools/generate_models.py` creates colored OBJ models and NPC LODs. Gradle stages
 shaders, textures, models and data into the APK. `src/mesh.cpp` triangulates
 OBJ faces and calculates missing normals. The host CMake target tests the
 world, movement, frustum and mesh parser without Android.

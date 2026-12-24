@@ -5,7 +5,11 @@
 #include <vector>
 
 namespace desi {
-struct MeshVertex { float p[3], n[3], uv[2]; };
+struct MeshVertex {
+    float p[3], n[3], uv[2];
+    float color[3]={1,1,1};
+    float joint=0;
+};
 struct MeshData {
     std::vector<MeshVertex> vertices;
     std::vector<uint32_t> indices;

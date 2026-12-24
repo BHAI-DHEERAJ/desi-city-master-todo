@@ -17,16 +17,19 @@
 - [x] Add streamed prototype cells, collision, third-person camera and touch controls.
 - [x] Add pause/resume and host tests.
 - [ ] Verify rendering, lifecycle and controls on an Android phone.
-- [ ] Add mesh LOD, compressed assets, asynchronous loading and profiling.
+- [x] Add lower-detail NPC meshes for distant characters.
+- [ ] Add compressed assets, asynchronous loading and profiling.
 
 ## Phase 2 — City district
 
+- [x] Add original houses, parked cars, trees and varied district layouts.
 - [ ] Replace prototype geometry with authored buildings, streets and props.
 - [ ] Add terrain variation, water, vegetation, weather and day/night lighting.
 - [ ] Expand chunk streaming and test boundary traversal.
 
 ## Phase 3 — Player
 
+- [x] Add an original 3D player and animated NPC variants.
 - [ ] Add character animation, customization, inventory and progression.
 - [ ] Add health, stamina, hunger, thirst and persistence.
 

@@ -5,7 +5,8 @@ passed host tests and produced an ARM64 debug APK. Its native library, shaders,
 model and textures were verified in the package.
 
 - Android device installation and touch behavior still require physical-device testing.
-- The prototype uses repeated procedural buildings and a box-based character.
+- The city still repeats some layouts and uses procedural commercial buildings.
+- Cars are parked scenery and houses do not have interiors yet.
 - The shadow map follows the player and may shimmer while moving.
 - The single local light changes at cell boundaries and can visibly pop.
 - Streaming is synchronous. Loading and memory budgets have not been profiled.

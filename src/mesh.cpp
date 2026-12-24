@@ -27,7 +27,8 @@ int resolve(int index,size_t count) {
 }
 }
 bool loadObj(const std::string& text,MeshData& output,std::string& error) {
-    std::vector<Vec3> positions,normals;
+    std::vector<Vec3> positions,normals,colors;
+    std::vector<float> joints;
     std::vector<std::pair<float,float>> uvs;
     MeshData mesh; std::istringstream input(text); std::string line; int lineNumber=0;
     auto fail=[&]() { error="Invalid OBJ at line "+std::to_string(lineNumber); return false; };
@@ -35,7 +36,13 @@ bool loadObj(const std::string& text,MeshData& output,std::string& error) {
         ++lineNumber; std::istringstream row(line); std::string type; row>>type;
         if(type=="v" || type=="vn") {
             Vec3 v; if(!(row>>v.x>>v.y>>v.z)) return fail();
-            (type=="v"?positions:normals).push_back(v);
+            if(type=="v") {
+                positions.push_back(v);
+                Vec3 color={1,1,1}; float joint=0;
+                if(row>>color.x>>color.y>>color.z) { if(!(row>>joint)) joint=0; }
+                else color={1,1,1};
+                colors.push_back(color); joints.push_back(joint);
+            } else normals.push_back(v);
         } else if(type=="vt") {
             float u,v; if(!(row>>u>>v)) return fail(); uvs.emplace_back(u,v);
         } else if(type=="f") {
@@ -60,7 +67,9 @@ bool loadObj(const std::string& text,MeshData& output,std::string& error) {
                     Vec3 p=positions[r.p], n=r.n<0?normal:normalized(normals[r.n]);
                     auto uv=r.t<0?std::pair<float,float>{0,0}:uvs[r.t];
                     mesh.indices.push_back(static_cast<uint32_t>(mesh.vertices.size()));
-                    mesh.vertices.push_back({{p.x,p.y,p.z},{n.x,n.y,n.z},{uv.first,uv.second}});
+                    Vec3 color=colors[r.p];
+                    mesh.vertices.push_back({{p.x,p.y,p.z},{n.x,n.y,n.z},{uv.first,uv.second},
+                                             {color.x,color.y,color.z},joints[r.p]});
                 }
             }
         }

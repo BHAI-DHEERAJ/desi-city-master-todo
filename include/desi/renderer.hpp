@@ -10,6 +10,7 @@ namespace desi {
 struct Frame {
     Vec3 eye, target, player;
     float yaw=0, walkPhase=0, walking=0;
+    float time=0;
     float stickX=0, stickY=0;
     bool paused=false;
     int width=1,height=1;
@@ -25,18 +26,18 @@ public:
     void draw(const World& world,const Frame& frame);
 private:
     using Vertex=MeshVertex;
-    struct Instance { Mat4 model; Vec3 tint; };
+    struct Instance { Mat4 model; Vec3 tint; float phase,walking; };
+    struct GpuMesh { GLuint vao=0,vertices=0,indices=0; GLsizei count=0; };
+    static constexpr unsigned meshCount=static_cast<unsigned>(MeshKind::Count);
+    static constexpr unsigned materialCount=static_cast<unsigned>(Material::Count);
     GLuint scene_=0, shadow_=0, ui_=0, vao_=0, vertices_=0, indices_=0, instances_=0;
     GLuint shadowFbo_=0, shadowDepth_=0, uiVao_=0, uiBuffer_=0;
-    GLuint modelVao_=0, modelVertices_=0, modelIndices_=0;
-    GLsizei modelIndexCount_=0;
+    std::array<GpuMesh,meshCount> meshes_;
     std::array<GLuint,static_cast<unsigned>(Material::Count)> textures_{};
     GLint indexCount_=0;
-    std::array<std::vector<Instance>,static_cast<unsigned>(Material::Count)> batches_;
-    std::vector<Instance> casters_;
-    std::array<std::vector<Instance>,static_cast<unsigned>(Material::Count)> modelBatches_;
-    std::vector<Instance> modelCasters_;
-    void uploadAndDraw(const std::vector<Instance>& instances,bool model=false);
+    std::array<std::array<std::vector<Instance>,materialCount>,meshCount> batches_;
+    std::array<std::vector<Instance>,meshCount> casters_;
+    void uploadAndDraw(const std::vector<Instance>& instances,MeshKind mesh);
     void drawUi(const Frame& frame);
     void uiCircle(float x,float y,float r,Vec3 color,float alpha);
     void uiShape(const std::vector<float>& points,GLenum mode,Vec3 color,float alpha);

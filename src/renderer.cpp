@@ -111,45 +111,53 @@ bool Renderer::initialize(AAssetManager* assets) {
     glGenVertexArrays(1,&vao_); glBindVertexArray(vao_);
     glGenBuffers(1,&vertices_); glBindBuffer(GL_ARRAY_BUFFER,vertices_);
     glBufferData(GL_ARRAY_BUFFER,verts.size()*sizeof(Vertex),verts.data(),GL_STATIC_DRAW);
-    for(unsigned i=0;i<3;++i) glEnableVertexAttribArray(i);
-    glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,p)));
-    glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,n)));
-    glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,uv)));
+    auto vertexLayout=[]() {
+        for(unsigned i:{0u,1u,2u,8u,10u}) glEnableVertexAttribArray(i);
+        glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,p)));
+        glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,n)));
+        glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,uv)));
+        glVertexAttribPointer(8,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,color)));
+        glVertexAttribPointer(10,1,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,joint)));
+    };
+    vertexLayout();
     glGenBuffers(1,&indices_); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices_);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,inds.size()*sizeof(unsigned short),inds.data(),GL_STATIC_DRAW);
     glGenBuffers(1,&instances_); glBindBuffer(GL_ARRAY_BUFFER,instances_);
-    for(unsigned i=0;i<4;++i) {
-        glEnableVertexAttribArray(3+i);
-        glVertexAttribPointer(3+i,4,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(i*4*sizeof(float)));
-        glVertexAttribDivisor(3+i,1);
+    auto instanceLayout=[&]() {
+        glBindBuffer(GL_ARRAY_BUFFER,instances_);
+        for(unsigned i=0;i<4;++i) {
+            glEnableVertexAttribArray(3+i);
+            glVertexAttribPointer(3+i,4,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(i*4*sizeof(float)));
+            glVertexAttribDivisor(3+i,1);
+        }
+        glEnableVertexAttribArray(7);
+        glVertexAttribPointer(7,3,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(offsetof(Instance,tint)));
+        glVertexAttribDivisor(7,1);
+        glEnableVertexAttribArray(9);
+        glVertexAttribPointer(9,2,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(offsetof(Instance,phase)));
+        glVertexAttribDivisor(9,1);
+    };
+    instanceLayout();
+    const char* paths[]={"","models/bollard.obj","models/player.obj","models/npc_a.obj",
+        "models/npc_b.obj","models/npc_c.obj","models/npc_d.obj","models/car_a.obj",
+        "models/car_b.obj","models/car_c.obj","models/house_a.obj","models/house_b.obj",
+        "models/house_c.obj","models/tree.obj","models/npc_a_low.obj","models/npc_b_low.obj",
+        "models/npc_c_low.obj","models/npc_d_low.obj"};
+    static_assert(sizeof(paths)/sizeof(paths[0])==meshCount);
+    for(unsigned i=1;i<meshCount;++i) {
+        auto bytes=readAsset(assets,paths[i]); MeshData model; std::string error;
+        if(!loadObj(std::string(bytes.begin(),bytes.end()),model,error)) {
+            __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",paths[i],error.c_str()); return false;
+        }
+        auto& gpu=meshes_[i]; gpu.count=static_cast<GLsizei>(model.indices.size());
+        glGenVertexArrays(1,&gpu.vao); glBindVertexArray(gpu.vao);
+        glGenBuffers(1,&gpu.vertices); glBindBuffer(GL_ARRAY_BUFFER,gpu.vertices);
+        glBufferData(GL_ARRAY_BUFFER,model.vertices.size()*sizeof(Vertex),model.vertices.data(),GL_STATIC_DRAW);
+        vertexLayout();
+        glGenBuffers(1,&gpu.indices); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,gpu.indices);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,model.indices.size()*sizeof(uint32_t),model.indices.data(),GL_STATIC_DRAW);
+        instanceLayout();
     }
-    glEnableVertexAttribArray(7);
-    glVertexAttribPointer(7,3,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(offsetof(Instance,tint)));
-    glVertexAttribDivisor(7,1);
-    auto modelBytes=readAsset(assets,"models/bollard.obj");
-    MeshData model; std::string error;
-    if(!loadObj(std::string(modelBytes.begin(),modelBytes.end()),model,error)) {
-        __android_log_print(ANDROID_LOG_ERROR,tag,"Model: %s",error.c_str()); return false;
-    }
-    modelIndexCount_=static_cast<GLsizei>(model.indices.size());
-    glGenVertexArrays(1,&modelVao_); glBindVertexArray(modelVao_);
-    glGenBuffers(1,&modelVertices_); glBindBuffer(GL_ARRAY_BUFFER,modelVertices_);
-    glBufferData(GL_ARRAY_BUFFER,model.vertices.size()*sizeof(Vertex),model.vertices.data(),GL_STATIC_DRAW);
-    for(unsigned i=0;i<3;++i) glEnableVertexAttribArray(i);
-    glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,p)));
-    glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,n)));
-    glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,uv)));
-    glGenBuffers(1,&modelIndices_); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,modelIndices_);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER,model.indices.size()*sizeof(uint32_t),model.indices.data(),GL_STATIC_DRAW);
-    glBindBuffer(GL_ARRAY_BUFFER,instances_);
-    for(unsigned i=0;i<4;++i) {
-        glEnableVertexAttribArray(3+i);
-        glVertexAttribPointer(3+i,4,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(i*4*sizeof(float)));
-        glVertexAttribDivisor(3+i,1);
-    }
-    glEnableVertexAttribArray(7);
-    glVertexAttribPointer(7,3,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(offsetof(Instance,tint)));
-    glVertexAttribDivisor(7,1);
     glGenFramebuffers(1,&shadowFbo_); glGenTextures(1,&shadowDepth_);
     glBindTexture(GL_TEXTURE_2D,shadowDepth_);
     glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,1024,1024,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,nullptr);
@@ -174,15 +182,17 @@ void Renderer::shutdown() {
     glDeleteBuffers(1,&vertices_); glDeleteBuffers(1,&indices_); glDeleteBuffers(1,&instances_);
     glDeleteBuffers(1,&uiBuffer_); glDeleteTextures(static_cast<GLsizei>(textures_.size()),textures_.data());
     glDeleteTextures(1,&shadowDepth_); glDeleteFramebuffers(1,&shadowFbo_);
-    glDeleteVertexArrays(1,&modelVao_);
-    glDeleteBuffers(1,&modelVertices_); glDeleteBuffers(1,&modelIndices_);
+    for(auto& gpu:meshes_) {
+        glDeleteVertexArrays(1,&gpu.vao); glDeleteBuffers(1,&gpu.vertices); glDeleteBuffers(1,&gpu.indices);
+    }
     *this=Renderer{};
 }
-void Renderer::uploadAndDraw(const std::vector<Instance>& list,bool model) {
+void Renderer::uploadAndDraw(const std::vector<Instance>& list,MeshKind mesh) {
     if(list.empty()) return;
-    glBindVertexArray(model?modelVao_:vao_); glBindBuffer(GL_ARRAY_BUFFER,instances_);
+    unsigned index=static_cast<unsigned>(mesh); bool model=index!=0;
+    glBindVertexArray(model?meshes_[index].vao:vao_); glBindBuffer(GL_ARRAY_BUFFER,instances_);
     glBufferData(GL_ARRAY_BUFFER,list.size()*sizeof(Instance),list.data(),GL_STREAM_DRAW);
-    glDrawElementsInstanced(GL_TRIANGLES,model?modelIndexCount_:indexCount_,model?GL_UNSIGNED_INT:GL_UNSIGNED_SHORT,
+    glDrawElementsInstanced(GL_TRIANGLES,model?meshes_[index].count:indexCount_,model?GL_UNSIGNED_INT:GL_UNSIGNED_SHORT,
                             nullptr,static_cast<GLsizei>(list.size()));
 }
 void Renderer::draw(const World& world,const Frame& f) {
@@ -192,36 +202,31 @@ void Renderer::draw(const World& world,const Frame& f) {
     Vec3 focus={f.player.x,0,f.player.z};
     Mat4 light=ortho(-30,30,-30,30,1,110)*lookAt(focus+sun*50,focus);
     Frustum frustum(vp);
-    for(auto& batch:batches_) batch.clear();
-    for(auto& batch:modelBatches_) batch.clear();
-    casters_.clear(); modelCasters_.clear();
-    auto submit=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool cast,float yaw=0,MeshKind mesh=MeshKind::Box) {
-        Instance item{transform(p,size,yaw),tint};
+    for(auto& group:batches_) for(auto& batch:group) batch.clear();
+    for(auto& group:casters_) group.clear();
+    auto submit=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool cast,float yaw=0,
+                    MeshKind mesh=MeshKind::Box,float phase=0,float walking=0) {
+        Instance item{transform(p,size,yaw),tint,phase,walking};
         float radius=std::sqrt(dot(size,size))*0.5f;
-        bool model=mesh==MeshKind::Bollard;
-        if(frustum.sphere(p,radius)) (model?modelBatches_:batches_)[static_cast<unsigned>(mat)].push_back(item);
-        if(cast && dot(p-focus,p-focus)<55*55) (model?modelCasters_:casters_).push_back(item);
+        unsigned kind=static_cast<unsigned>(mesh);
+        if(kind>=static_cast<unsigned>(MeshKind::NpcA) && kind<=static_cast<unsigned>(MeshKind::NpcD)
+           && dot(p-f.eye,p-f.eye)>24*24)
+            mesh=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcLowA)+kind-static_cast<unsigned>(MeshKind::NpcA));
+        unsigned index=static_cast<unsigned>(mesh);
+        if(frustum.sphere(p,radius)) batches_[index][static_cast<unsigned>(mat)].push_back(item);
+        if(cast && dot(p-focus,p-focus)<55*55) casters_[index].push_back(item);
     };
     for(const auto& entry:world.chunks()) for(const Box& b:entry.second.boxes)
-        submit(b.center,b.size,b.tint,b.material,b.castsShadow,0,b.mesh);
-    // An articulated prototype character, with legs driven by the movement phase.
-    float c=std::cos(-f.yaw), s=std::sin(-f.yaw);
-    auto body=[&](Vec3 local,Vec3 size,Vec3 color) {
-        Vec3 p=f.player+Vec3{c*local.x+s*local.z,local.y,-s*local.x+c*local.z};
-        submit(p,size,color,Material::Solid,true,-f.yaw);
-    };
-    float swing=std::sin(f.walkPhase)*0.19f*f.walking;
-    body({0,1.16f,0},{0.52f,0.64f,0.28f},{0.12f,0.49f,0.52f});
-    body({0,1.65f,0},{0.32f,0.34f,0.32f},{0.68f,0.43f,0.28f});
-    body({0,1.84f,0.015f},{0.34f,0.12f,0.34f},{0.10f,0.08f,0.07f});
-    body({-0.17f,0.48f,swing},{0.20f,0.75f,0.22f},{0.15f,0.20f,0.29f});
-    body({0.17f,0.48f,-swing},{0.20f,0.75f,0.22f},{0.15f,0.20f,0.29f});
-    body({-0.36f,1.12f,-swing},{0.18f,0.57f,0.20f},{0.68f,0.43f,0.28f});
-    body({0.36f,1.12f,swing},{0.18f,0.57f,0.20f},{0.68f,0.43f,0.28f});
+        submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
+    for(const Box& b:world.actors(f.time))
+        submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
+    submit(f.player+Vec3{0,0.955f,0},{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,
+           true,-f.yaw,MeshKind::Player,f.walkPhase,f.walking);
     glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
     glBindFramebuffer(GL_FRAMEBUFFER,shadowFbo_); glViewport(0,0,1024,1024);
     glClear(GL_DEPTH_BUFFER_BIT); glUseProgram(shadow_);
-    matrix(shadow_,"uLightProjection",light); uploadAndDraw(casters_); uploadAndDraw(modelCasters_,true);
+    matrix(shadow_,"uLightProjection",light);
+    for(unsigned m=0;m<meshCount;++m) uploadAndDraw(casters_[m],static_cast<MeshKind>(m));
     glBindFramebuffer(GL_FRAMEBUFFER,0); glViewport(0,0,f.width,f.height);
     glClearColor(0.66f,0.77f,0.83f,1); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glUseProgram(scene_); matrix(scene_,"uViewProjection",vp); matrix(scene_,"uLightProjection",light);
@@ -232,10 +237,11 @@ void Renderer::draw(const World& world,const Frame& f) {
     glUniform1i(glGetUniformLocation(scene_,"uShadow"),1);
     glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D,shadowDepth_);
     glActiveTexture(GL_TEXTURE0);
-    for(unsigned i=0;i<batches_.size();++i) {
-        float uvScale=(i==0)?0.25f:((i==1 || i==3)?0.5f:0.0f);
+    for(unsigned i=0;i<materialCount;++i) {
+        float uvScale=(i==0)?0.25f:((i==1 || i==3 || i==4)?0.5f:0.0f);
         glUniform1f(glGetUniformLocation(scene_,"uWorldUvScale"),uvScale);
-        glBindTexture(GL_TEXTURE_2D,textures_[i]); uploadAndDraw(batches_[i]); uploadAndDraw(modelBatches_[i],true);
+        glBindTexture(GL_TEXTURE_2D,textures_[i]);
+        for(unsigned m=0;m<meshCount;++m) uploadAndDraw(batches_[m][i],static_cast<MeshKind>(m));
     }
     drawUi(f);
 }

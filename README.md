@@ -11,12 +11,21 @@ or rendering framework is included.
 - A streamed 5 × 5 cell city scene with roads, sidewalks, buildings and lamps
 - Textured, lit and instanced meshes, frustum culling and directional shadows
 - OBJ mesh loading and original generated textures
+- Original colored 3D player and NPC models with joint-based walking animation
+- Three car models, three house designs, trees and district-specific layouts
+- Lower-detail NPC meshes for distant crowds
 - Third-person camera, two-finger movement and look controls, and pause/resume
 - Building collision and host tests for the world, frustum and OBJ loader
 - GitHub Actions development APK packaging for ARM64
 
-The character and most buildings are procedural prototypes. The wider game
-systems and production art remain on the roadmap.
+Cars and houses are currently scenery. Driving, interiors and the wider game
+systems remain on the roadmap.
+
+## Concept reference
+
+The supplied [DESI CITY vision image](docs/concept-art/desi-city-vision.png)
+is a visual reference for the intended game. It is concept art and does not
+depict the current build.
 
 ## Build and play
 
@@ -39,3 +48,10 @@ Tap the upper-right pause icon to pause or resume.
 - [BUGS.md](BUGS.md) records known limitations and unverified behavior.
 - [ASSET_LICENSES.md](ASSET_LICENSES.md) tracks asset provenance.
 - [CHANGELOG.md](CHANGELOG.md) records changes.
+
+## Original models
+
+The checked-in OBJ models live in `models/`. Regenerate them with
+`python tools/generate_models.py` and verify them with
+`python tools/generate_models.py --check`. The generator uses only the
+Python standard library.

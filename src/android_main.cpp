@@ -20,7 +20,7 @@ struct App {
     Renderer renderer;
     World world;
     Vec3 player={8,0.07f,8};
-    float yaw=0,pitch=0.42f,stickX=0,stickY=0,lastX=0,lastY=0,phase=0,walking=0;
+    float yaw=0,pitch=0.42f,stickX=0,stickY=0,lastX=0,lastY=0,phase=0,walking=0,elapsed=0;
     int stickId=-1,lookId=-1,width=0,height=0;
     bool focused=false,ready=false,paused=false;
     std::chrono::steady_clock::time_point last=std::chrono::steady_clock::now();
@@ -67,6 +67,7 @@ struct App {
         if(!eglQuerySurface(display,surface,EGL_WIDTH,&width) ||
            !eglQuerySurface(display,surface,EGL_HEIGHT,&height) || width<=0 || height<=0) return;
         if(!paused) {
+            elapsed+=dt;
             Vec3 forward={std::sin(yaw),0,-std::cos(yaw)}, right={std::cos(yaw),0,std::sin(yaw)};
             Vec3 dir=right*stickX-forward*stickY;
             float magnitude=std::sqrt(dot(dir,dir));
@@ -84,7 +85,7 @@ struct App {
         }
         eye=player-forward*distance+Vec3{0,1.5f+std::sin(pitch)*distance,0};
         Frame f; f.eye=eye; f.target=player+forward*0.9f+Vec3{0,1.22f,0};
-        f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking;
+        f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking; f.time=elapsed;
         f.stickX=stickX; f.stickY=stickY; f.paused=paused; f.width=width; f.height=height;
         renderer.draw(world,f);
         if(!eglSwapBuffers(display,surface)) {
