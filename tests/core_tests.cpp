@@ -44,6 +44,7 @@ int main() {
             colored=colored || v.color[0]<0.99f || v.color[1]<0.99f || v.color[2]<0.99f;
             animated=animated || v.joint>0;
         }
+        if(!colored && !textured) std::cerr<<"Model without visible material: "<<name<<"\n";
         check(colored || textured,"missing material colors or texture");
         if(animatedRequired) check(animated,"missing joint assignments");
     };

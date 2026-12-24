@@ -28,7 +28,7 @@ inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> 
 };
 inline constexpr const char* houseFittingsPath="models/buildings/house_details/fittings.obj";
 inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> modelTextures={
-    "", "", "", "", "", "",
+    "", "", "", "models/imported/woman_a/color.ppm", "", "",
     "models/imported/hatchback/color.ppm", "models/imported/range_rover/color.ppm",
     "models/imported/sports_car/color.ppm", "", "", "",
     "", "", "", "", "models/imported/motorcycle/color.ppm", "", "models/imported/scooter_alt/color.ppm", ""
