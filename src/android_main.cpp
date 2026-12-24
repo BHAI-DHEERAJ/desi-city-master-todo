@@ -1,0 +1,165 @@
+#include "desi/renderer.hpp"
+#include <android/input.h>
+#include <android/log.h>
+#include <android/native_window.h>
+#include <android_native_app_glue.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <chrono>
+#include <cmath>
+#include <algorithm>
+
+using namespace desi;
+namespace {
+constexpr const char* tag="DesiCity";
+struct App {
+    android_app* native;
+    EGLDisplay display=EGL_NO_DISPLAY;
+    EGLSurface surface=EGL_NO_SURFACE;
+    EGLContext context=EGL_NO_CONTEXT;
+    Renderer renderer;
+    World world;
+    Vec3 player={8,0.07f,8};
+    float yaw=0,pitch=0.42f,stickX=0,stickY=0,lastX=0,lastY=0,phase=0,walking=0;
+    int stickId=-1,lookId=-1,width=0,height=0;
+    bool focused=false,ready=false,paused=false;
+    std::chrono::steady_clock::time_point last=std::chrono::steady_clock::now();
+    explicit App(android_app* a):native(a) { world.update(player); }
+    void resetTouch() { stickId=lookId=-1; stickX=stickY=0; }
+    void stop() {
+        ready=false;
+        if(display!=EGL_NO_DISPLAY) {
+            if(context!=EGL_NO_CONTEXT && surface!=EGL_NO_SURFACE) {
+                eglMakeCurrent(display,surface,surface,context); renderer.shutdown();
+            }
+            eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);
+            if(context!=EGL_NO_CONTEXT) eglDestroyContext(display,context);
+            if(surface!=EGL_NO_SURFACE) eglDestroySurface(display,surface);
+            eglTerminate(display);
+        }
+        display=EGL_NO_DISPLAY; surface=EGL_NO_SURFACE; context=EGL_NO_CONTEXT;
+        resetTouch();
+    }
+    bool start() {
+        if(!native->window) return false;
+        display=eglGetDisplay(EGL_DEFAULT_DISPLAY);
+        if(display==EGL_NO_DISPLAY || !eglInitialize(display,nullptr,nullptr)) { stop(); return false; }
+        const EGLint attrs[]={EGL_RENDERABLE_TYPE,EGL_OPENGL_ES3_BIT_KHR,EGL_SURFACE_TYPE,EGL_WINDOW_BIT,
+            EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_DEPTH_SIZE,24,EGL_NONE};
+        EGLConfig config; EGLint count=0,format=0;
+        if(!eglChooseConfig(display,attrs,&config,1,&count) || !count) { stop(); return false; }
+        eglGetConfigAttrib(display,config,EGL_NATIVE_VISUAL_ID,&format);
+        ANativeWindow_setBuffersGeometry(native->window,0,0,format);
+        surface=eglCreateWindowSurface(display,config,native->window,nullptr);
+        const EGLint ctxAttrs[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
+        context=eglCreateContext(display,config,EGL_NO_CONTEXT,ctxAttrs);
+        if(surface==EGL_NO_SURFACE || context==EGL_NO_CONTEXT ||
+           !eglMakeCurrent(display,surface,surface,context)) { stop(); return false; }
+        if(!renderer.initialize(native->activity->assetManager)) {
+            __android_log_print(ANDROID_LOG_ERROR,tag,"Renderer initialization failed"); stop(); return false;
+        }
+        eglSwapInterval(display,1);
+        ready=true; last=std::chrono::steady_clock::now(); return true;
+    }
+    void tick() {
+        auto now=std::chrono::steady_clock::now();
+        float dt=std::clamp(std::chrono::duration<float>(now-last).count(),0.0f,0.05f); last=now;
+        if(!eglQuerySurface(display,surface,EGL_WIDTH,&width) ||
+           !eglQuerySurface(display,surface,EGL_HEIGHT,&height) || width<=0 || height<=0) return;
+        if(!paused) {
+            Vec3 forward={std::sin(yaw),0,-std::cos(yaw)}, right={std::cos(yaw),0,std::sin(yaw)};
+            Vec3 dir=right*stickX-forward*stickY;
+            float magnitude=std::sqrt(dot(dir,dir));
+            if(magnitude>1) dir=dir*(1/magnitude);
+            player=world.move(player,dir*(dt*4.2f)); world.update(player);
+            walking=std::min(1.0f,magnitude); phase+=dt*9*walking;
+        }
+        Vec3 forward={std::sin(yaw),0,-std::cos(yaw)};
+        float distance=5.6f;
+        Vec3 eye=player;
+        // Shorten the camera boom when it intersects a building.
+        for(float d=0.4f;d<=5.6f;d+=0.2f) {
+            Vec3 candidate=player-forward*d;
+            if(world.blocked(candidate.x,candidate.z,0.22f)) { distance=std::max(0.4f,d-0.3f); break; }
+        }
+        eye=player-forward*distance+Vec3{0,1.5f+std::sin(pitch)*distance,0};
+        Frame f; f.eye=eye; f.target=player+forward*0.9f+Vec3{0,1.22f,0};
+        f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking;
+        f.stickX=stickX; f.stickY=stickY; f.paused=paused; f.width=width; f.height=height;
+        renderer.draw(world,f);
+        if(!eglSwapBuffers(display,surface)) {
+            __android_log_print(ANDROID_LOG_WARN,tag,"EGL swap failed: %x",eglGetError());
+            stop(); if(native->window) start();
+        }
+    }
+    void setStick(float x,float y) {
+        ScreenControls c(width,height);
+        stickX=(x-c.stickX)/(c.radius*0.63f); stickY=(y-c.stickY)/(c.radius*0.63f);
+        float length=std::sqrt(stickX*stickX+stickY*stickY);
+        if(length>1) { stickX/=length; stickY/=length; }
+    }
+    int32_t input(AInputEvent* event) {
+        if(AInputEvent_getType(event)==AINPUT_EVENT_TYPE_KEY) {
+            if(AKeyEvent_getKeyCode(event)==AKEYCODE_BACK && AKeyEvent_getAction(event)==AKEY_EVENT_ACTION_UP) {
+                paused=!paused; resetTouch(); return 1;
+            }
+            return 0;
+        }
+        if(AInputEvent_getType(event)!=AINPUT_EVENT_TYPE_MOTION || width<=0 || height<=0) return 0;
+        int action=AMotionEvent_getAction(event), kind=action&AMOTION_EVENT_ACTION_MASK;
+        int index=(action&AMOTION_EVENT_ACTION_POINTER_INDEX_MASK)>>AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+        if(kind==AMOTION_EVENT_ACTION_CANCEL) { resetTouch(); return 1; }
+        if(kind==AMOTION_EVENT_ACTION_DOWN || kind==AMOTION_EVENT_ACTION_POINTER_DOWN) {
+            float x=AMotionEvent_getX(event,index), y=AMotionEvent_getY(event,index);
+            int id=AMotionEvent_getPointerId(event,index);
+            ScreenControls c(width,height);
+            if((x-c.pauseX)*(x-c.pauseX)+(y-c.pauseY)*(y-c.pauseY)<=c.pauseRadius*c.pauseRadius*1.6f) {
+                paused=!paused; resetTouch(); return 1;
+            }
+            if(paused) return 1;
+            if(x<width*0.48f && y>height*0.40f && stickId<0) { stickId=id; setStick(x,y); }
+            else if(x>=width*0.48f && lookId<0) { lookId=id; lastX=x; lastY=y; }
+        } else if(kind==AMOTION_EVENT_ACTION_MOVE && !paused) {
+            for(size_t i=0;i<AMotionEvent_getPointerCount(event);++i) {
+                int id=AMotionEvent_getPointerId(event,i);
+                float x=AMotionEvent_getX(event,i), y=AMotionEvent_getY(event,i);
+                if(id==stickId) setStick(x,y);
+                if(id==lookId) {
+                    yaw+=(x-lastX)*0.0055f;
+                    pitch=std::clamp(pitch+(y-lastY)*0.004f,0.12f,1.0f);
+                    lastX=x; lastY=y;
+                }
+            }
+        } else if(kind==AMOTION_EVENT_ACTION_UP || kind==AMOTION_EVENT_ACTION_POINTER_UP) {
+            int id=AMotionEvent_getPointerId(event,index);
+            if(id==stickId) { stickId=-1; stickX=stickY=0; }
+            if(id==lookId) lookId=-1;
+        }
+        return 1;
+    }
+};
+void command(android_app* native,int32_t cmd) {
+    auto& app=*static_cast<App*>(native->userData);
+    switch(cmd) {
+        case APP_CMD_INIT_WINDOW: if(!app.ready) app.start(); break;
+        case APP_CMD_TERM_WINDOW: app.stop(); break;
+        case APP_CMD_GAINED_FOCUS: app.focused=true; app.last=std::chrono::steady_clock::now(); break;
+        case APP_CMD_LOST_FOCUS: app.focused=false; app.resetTouch(); break;
+        default: break;
+    }
+}
+int32_t input(android_app* native,AInputEvent* event) {
+    return static_cast<App*>(native->userData)->input(event);
+}
+}
+void android_main(android_app* native) {
+    app_dummy();
+    App app(native); native->userData=&app; native->onAppCmd=command; native->onInputEvent=input;
+    while(true) {
+        int events; android_poll_source* source=nullptr;
+        int result=ALooper_pollOnce(app.ready && app.focused ? 0 : -1,nullptr,&events,reinterpret_cast<void**>(&source));
+        if(result>=0 && source) source->process(native,source);
+        if(native->destroyRequested) { app.stop(); return; }
+        if(app.ready && app.focused) app.tick();
+    }
+}

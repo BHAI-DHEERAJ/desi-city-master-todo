@@ -1,0 +1,83 @@
+# Master TODO
+
+## Phase 0 — Repository and tools
+
+- [x] Preserve the original brief and add the custom-engine brief.
+- [x] Set up native CMake, Android Gradle and GitHub Actions.
+- [x] Document build steps and asset provenance.
+- [ ] Verify the first GitHub Actions APK artifact and physical installation.
+
+## Phase 1 — Renderer and playable foundation
+
+- [x] Implement NativeActivity lifecycle and EGL context management.
+- [x] Implement GLES 3 shaders, mesh buffers, textures and materials.
+- [x] Add directional and local lighting, shadows and frustum culling.
+- [x] Add instanced draws and an OBJ loader.
+- [x] Add streamed prototype cells, collision, third-person camera and touch controls.
+- [x] Add pause/resume and host tests.
+- [ ] Verify rendering, lifecycle and controls on an Android phone.
+- [ ] Add mesh LOD, compressed assets, asynchronous loading and profiling.
+
+## Phase 2 — City district
+
+- [ ] Replace prototype geometry with authored buildings, streets and props.
+- [ ] Add terrain variation, water, vegetation, weather and day/night lighting.
+- [ ] Expand chunk streaming and test boundary traversal.
+
+## Phase 3 — Player
+
+- [ ] Add character animation, customization, inventory and progression.
+- [ ] Add health, stamina, hunger, thirst and persistence.
+
+## Phase 4 — Vehicles
+
+- [ ] Implement vehicle physics, entry, driving, damage and ownership.
+- [ ] Add traffic, garages and vehicle shops.
+
+## Phase 5 — Population
+
+- [ ] Add modular NPCs, navigation, schedules and conversations.
+- [ ] Add traffic and population simulation levels.
+
+## Phase 6 — Buildings and interactions
+
+- [ ] Add interiors, interaction prompts and functional businesses.
+
+## Phase 7 — Economy and jobs
+
+- [ ] Add wallet, banking, purchases, jobs and property ownership.
+
+## Phase 8 — Phone and navigation
+
+- [ ] Add phone apps, Hindi and English localization and notifications.
+- [ ] Add a road-following map and waypoint navigation.
+
+## Phase 9 — Police and interactions
+
+- [ ] Design and test the fictional police response and consequences.
+
+## Phase 10 — Missions and encounters
+
+- [ ] Add objectives, rewards, contextual encounters and cooldowns.
+
+## Phase 11 — Wildlife and abilities
+
+- [ ] Add habitat-aware animals, animation and optional abilities.
+
+## Phase 12 — World expansion
+
+- [ ] Add districts, villages, forests, rivers, bridges and airports.
+
+## Phase 13 — Polish
+
+- [ ] Replace prototype assets, add audio and improve interface and feedback.
+
+## Phase 14 — Optimization and QA
+
+- [ ] Profile CPU, GPU, memory, battery and thermals on target devices.
+- [ ] Run regression, save recovery and long-session tests.
+
+## Phase 15 — Release
+
+- [ ] Configure release signing and distribution.
+- [ ] Verify release APK and AAB on physical devices.

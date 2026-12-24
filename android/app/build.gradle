@@ -1,0 +1,42 @@
+plugins {
+    id "com.android.application"
+}
+
+def stageAssets = tasks.register("stageGameAssets", Sync) {
+    into(layout.buildDirectory.dir("generated/gameAssets"))
+    from(rootProject.file("../shaders")) { into("shaders") }
+    from(rootProject.file("../textures")) { into("textures") }
+    from(rootProject.file("../assets")) { into("data") }
+    from(rootProject.file("../models")) { into("models") }
+}
+
+android {
+    namespace "com.desicity.game"
+    compileSdk 35
+    ndkVersion "27.0.12077973"
+    defaultConfig {
+        applicationId "com.desicity.game"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "0.1.0"
+        ndk { abiFilters "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+                cppFlags "-std=c++17"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file("../../CMakeLists.txt")
+            version "3.22.1"
+        }
+    }
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir("generated/gameAssets")]
+    buildTypes {
+        release { minifyEnabled false }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(stageAssets) }

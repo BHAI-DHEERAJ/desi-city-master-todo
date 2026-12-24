@@ -1,0 +1,16 @@
+#pragma once
+#include "desi/math.hpp"
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace desi {
+struct MeshVertex { float p[3], n[3], uv[2]; };
+struct MeshData {
+    std::vector<MeshVertex> vertices;
+    std::vector<uint32_t> indices;
+};
+// Reads polygonal OBJ faces with positive or negative indices. Missing normals
+// are calculated per triangle and missing texture coordinates default to zero.
+bool loadObj(const std::string& text, MeshData& output, std::string& error);
+}

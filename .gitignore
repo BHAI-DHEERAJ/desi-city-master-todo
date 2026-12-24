@@ -1,0 +1,11 @@
+**/build/
+**/.gradle/
+**/.cxx/
+local.properties
+*.apk
+*.aab
+*.so
+*.keystore
+*.jks
+__pycache__/
+build-host/
