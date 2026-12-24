@@ -5,6 +5,7 @@
 #include <utility>
 #include <set>
 #include <string>
+#include <cstdint>
 
 namespace desi {
 enum class Material : unsigned { Ground, Road, Facade, Concrete, Glass, Solid, Emissive, Count };
