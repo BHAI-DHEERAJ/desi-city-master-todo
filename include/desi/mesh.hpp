@@ -16,5 +16,6 @@ struct MeshData {
 };
 // Reads polygonal OBJ faces with positive or negative indices. Missing normals
 // are calculated per triangle and missing texture coordinates default to zero.
-bool loadObj(const std::string& text, MeshData& output, std::string& error);
+bool loadObj(const std::string& text, MeshData& output, std::string& error,
+             const std::string& materials={});
 }

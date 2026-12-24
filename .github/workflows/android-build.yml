@@ -11,8 +11,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate generated textures
         run: python3 tools/generate_textures.py --check
-      - name: Validate original models
-        run: python3 tools/generate_models.py --check
+      - name: Validate hand-authored models
+        run: python3 tools/check_assets.py
+      - name: Validate Mumbai city features
+        run: python3 tools/check_city.py
       - name: Validate GLES shaders
         run: |
           sudo apt-get update -qq

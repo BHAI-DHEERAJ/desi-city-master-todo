@@ -1,15 +1,11 @@
 # Known issues and verification
 
-The [first successful Android build](https://github.com/BHAI-DHEERAJ/desi-city-master-todo/actions/runs/51594254656)
-passed host tests and produced an ARM64 debug APK. Its native library, shaders,
-model and textures were verified in the package.
-
-- Android device installation and touch behavior still require physical-device testing.
-- The city still repeats some layouts and uses procedural commercial buildings.
-- One car is drivable. Other cars are scenery and houses do not have interiors yet.
-- The shadow map follows the player and may shimmer while moving.
-- The single local light changes at cell boundaries and can visibly pop.
-- Streaming is synchronous. Loading and memory budgets have not been profiled.
-- No device GPU or thermal measurements have been recorded.
+- Android installation, touch controls and visual quality still need physical-device testing.
+- The Mumbai coast, building shapes and road surfaces are approximations. The map lacks interiors and surveyed elevation.
+- The fictional regions repeat layouts. The base contains unarmed staff and no military gameplay.
+- Only the starter BMW is drivable. Other vehicles are scenery. The requested Alto, Scorpio, Defender, Fortuner, Porsche, Splendor and Activa still need matching licensed models.
+- Streaming and model loading are synchronous. Memory, GPU performance and thermals need profiling.
+- NPCs follow simple deterministic paths and do not yet have full navigation or schedules.
+- The Windows desktop build is not implemented.
 
 Record reproducible failures here with device, Android version and steps.

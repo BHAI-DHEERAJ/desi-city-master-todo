@@ -1,0 +1,10 @@
+newmtl plaster
+Kd 0.49 0.60 0.57
+newmtl stone
+Kd 0.37 0.36 0.33
+newmtl tile
+Kd 0.25 0.30 0.31
+newmtl timber
+Kd 0.22 0.13 0.075
+newmtl glass
+Kd 0.14 0.24 0.29

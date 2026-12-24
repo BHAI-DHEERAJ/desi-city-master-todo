@@ -1,0 +1,8 @@
+newmtl timber
+Kd 0.22 0.13 0.075
+newmtl stone
+Kd 0.37 0.36 0.33
+newmtl brass
+Kd 0.63 0.46 0.19
+newmtl inset
+Kd 0.16 0.09 0.05

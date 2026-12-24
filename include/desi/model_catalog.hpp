@@ -7,21 +7,30 @@ namespace desi {
 inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> modelPaths={
     "",
     "models/props/bollard/bollard.obj",
-    "models/characters/player/player.obj",
-    "models/characters/npcs/npc_a/npc_a.obj",
-    "models/characters/npcs/npc_b/npc_b.obj",
-    "models/characters/npcs/npc_c/npc_c.obj",
-    "models/characters/npcs/npc_d/npc_d.obj",
-    "models/vehicles/car_a/car_a.obj",
-    "models/vehicles/car_b/car_b.obj",
-    "models/vehicles/car_c/car_c.obj",
-    "models/buildings/house_a/house_a.obj",
-    "models/buildings/house_b/house_b.obj",
-    "models/buildings/house_c/house_c.obj",
-    "models/environment/tree/tree.obj",
-    "models/characters/npcs/npc_a/npc_a_low.obj",
-    "models/characters/npcs/npc_b/npc_b_low.obj",
-    "models/characters/npcs/npc_c/npc_c_low.obj",
-    "models/characters/npcs/npc_d/npc_d_low.obj"
+    "models/imported/man/model.obj",
+    "models/imported/woman_a/model.obj",
+    "models/imported/woman_b/model.obj",
+    "models/imported/woman_c/model.obj",
+    "models/imported/hatchback/model.obj",
+    "models/imported/range_rover/model.obj",
+    "models/imported/sports_car/model.obj",
+    "models/imported/ferrari_f40/model.obj",
+    "models/imported/toyota_hilux/model.obj",
+    "models/imported/bmw/model.obj",
+    "models/buildings/house_a/body.obj",
+    "models/buildings/house_b/body.obj",
+    "models/buildings/house_c/body.obj",
+    "models/environment/tree/body.obj",
+    "models/imported/motorcycle/model.obj",
+    "models/imported/scooter/model.obj",
+    "models/imported/scooter_alt/model.obj",
+    "models/environment/dune/dune.obj"
+};
+inline constexpr const char* houseFittingsPath="models/buildings/house_details/fittings.obj";
+inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> modelTextures={
+    "", "", "", "", "", "",
+    "models/imported/hatchback/color.ppm", "models/imported/range_rover/color.ppm",
+    "models/imported/sports_car/color.ppm", "", "", "",
+    "", "", "", "", "models/imported/motorcycle/color.ppm", "", "models/imported/scooter_alt/color.ppm", ""
 };
 }

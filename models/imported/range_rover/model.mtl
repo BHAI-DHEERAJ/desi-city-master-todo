@@ -1,0 +1,5 @@
+newmtl mat_0
+Kd 1.000000 1.000000 1.000000
+map_Kd color.png
+newmtl mat_1
+Kd 0.604880 0.650693 0.800000

@@ -1,0 +1,10 @@
+newmtl skin
+Kd 0.46 0.27 0.17
+Ks 0.12 0.08 0.06
+Ns 20
+newmtl eye
+Kd 0.68 0.63 0.55
+newmtl dark
+Kd 0.12 0.085 0.067
+newmtl lip
+Kd 0.40 0.20 0.17

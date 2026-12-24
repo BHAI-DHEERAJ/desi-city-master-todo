@@ -18,6 +18,7 @@ public:
     bool canInteract() const;
     // Returns true only when entry or exit succeeds.
     bool interact(const World& world);
+    bool travel(World& world,Vec3 destination);
     void update(World& world,float dt,float stickX,float stickY,float cameraYaw);
     std::string serialize() const;
     bool restore(const std::string& data);

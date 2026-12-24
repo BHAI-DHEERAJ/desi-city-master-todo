@@ -1,0 +1,6 @@
+newmtl rubber
+Kd 0.07 0.075 0.08
+newmtl alloy
+Kd 0.40 0.43 0.45
+newmtl hub
+Kd 0.16 0.18 0.19

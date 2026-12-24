@@ -1,0 +1,9 @@
+{
+  "title": "BMW",
+  "creator": "Mike Pan and Morgan McGuire",
+  "page": "https://casual-effects.com/g3d/data10/research/model/bmw/",
+  "license": "CC0 1.0",
+  "source": "https://casual-effects.com/g3d/data10/research/model/bmw/bmw.zip",
+  "sha256": "644d48ad8381c4e1e96be34a9900574b4df08d348e35a3394870e23c3baeffa6",
+  "changes": "Rotated, scaled and reduced using vertex clustering for runtime use."
+}

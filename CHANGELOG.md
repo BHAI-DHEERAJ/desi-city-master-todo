@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-- Added the native Android application and GLES 3 renderer.
-- Added instancing, lighting, shadow mapping, texture and OBJ loading.
-- Added streamed prototype city cells, touch movement, camera and collision.
-- Added original textures, host tests and Android APK CI.
-- Verified the first CI debug APK and its packaged assets.
-- Added original player, NPC, car, house and tree meshes, with NPC LODs.
-- Added district layouts and the supplied concept reference image.
-- Organized models with individual OBJ and MTL files and added three map phases.
-- Added a drivable starting car and local save/load.
+- Added a streamed Mumbai waterfront extract with roads, buildings, parks, water and bridge segments.
+- Added separate desert, forest, cyber city, village and military base phases with region travel.
+- Imported licensed character and vehicle models, including a reduced BMW as the starter car.
+- Added source credits, conversion scripts, map validation and on-screen OpenStreetMap attribution.
+- Preserved the custom C++17 Android renderer, collision, touch controls and local saves.
+
+## Earlier work
+
+- Added the native Android renderer, shaders, instancing, lighting and shadows.
+- Added the initial city phases, editable project models and supplied concept image.
+- Added a drivable starting vehicle, host tests and Android APK CI.

@@ -1,0 +1,10 @@
+newmtl paint
+Kd 0.38 0.40 0.38
+newmtl glass
+Kd 0.12 0.21 0.26
+newmtl lamp
+Kd 0.79 0.73 0.54
+newmtl trim
+Kd 0.09 0.10 0.11
+newmtl tail
+Kd 0.48 0.055 0.035

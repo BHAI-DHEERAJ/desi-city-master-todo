@@ -2,62 +2,40 @@
 
 Created by Dheeraj.
 
-This repository starts the custom Android C++ engine with a renderer-first
-vertical slice. It uses NativeActivity, EGL and OpenGL ES 3.0. No game engine
-or rendering framework is included.
+A custom C++17 game prototype using Android NativeActivity, EGL and OpenGL ES 3.0. The renderer, world streaming, collision and gameplay code are in this repository.
 
-## Current slice
+## Explore
 
-- A streamed 5 × 5 cell city scene with roads, sidewalks, buildings and lamps
-- Textured, lit and instanced meshes, frustum culling and directional shadows
-- OBJ mesh loading and original generated textures
-- Original colored 3D player and NPC models with joint-based walking animation
-- Three car models, three house designs, trees and district-specific layouts
-- Lower-detail NPC meshes for distant crowds
-- Vehicle entry, driving, exit and local save/load
-- Third-person camera, two-finger movement and look controls, and pause/resume
-- Building collision and host tests for the world, frustum and OBJ loader
-- GitHub Actions development APK packaging for ARM64
+The starting area uses OpenStreetMap data from Mumbai around the Worli waterfront and the Rajiv Gandhi Sea Link. The streamed extract covers roughly 3 × 3.3 km. It includes roads, bridge segments, building footprints, parks and water. Buildings and coastlines are approximations for this prototype.
 
-One car can be driven. Other cars and house interiors remain on the roadmap.
-The models use a stylized, detailed game-art style. They are not photorealistic.
+Five additional map phases provide a desert, forest, cyber city, village and military base. These are fictional regions built from editable phase files. The base includes barracks and unarmed uniformed staff. Each new main phase spans 1,024 × 1,024 metres. See [map documentation](maps/README.md) for coordinates and limitations.
 
-## Concept reference
+Tap the pause icon in the upper right, then choose a region to travel. Tap the pause icon again to resume without traveling. Use the left joystick to move and drag the right side to look. Near the starter car, tap the steering-wheel icon to enter. Steer and accelerate with the joystick, then slow down before exiting.
 
-The supplied [DESI CITY vision image](docs/concept-art/desi-city-vision.png)
-is a visual reference for the intended game. It is concept art and does not
-depict the current build.
+## Models and rendering
+
+The scene uses imported, attributed 3D character and vehicle meshes, plus editable house, tree and terrain meshes. The starter car uses the BMW model. Other parked vehicles include a hatchback, Range Rover, Lamborghini-shaped sports car, Ferrari F40, Toyota Hilux, motorcycle and scooters. Model names and licenses are recorded in [ASSET_LICENSES.md](ASSET_LICENSES.md) and each source folder.
+
+The requested Alto, Scorpio, Defender, Fortuner, Porsche, Splendor and Activa are not yet individually represented by verified matching models. The current vehicles are the available substitutes. Only the starter car is drivable. More character variety, detailed interiors, traffic and simulation remain on the roadmap.
 
 ## Build and play
 
-See [BUILD_ANDROID.md](BUILD_ANDROID.md) for tool versions and commands.
-Download the **desi-city-arm64-debug** artifact from a successful
-[Android build](https://github.com/BHAI-DHEERAJ/desi-city-master-todo/actions).
-Install it on an ARM64 Android device running Android 8.0 or newer with
-OpenGL ES 3.0 support.
+See [BUILD_ANDROID.md](BUILD_ANDROID.md) for tool versions and commands. Download the **desi-city-arm64-debug** artifact from a successful [Android build](https://github.com/BHAI-DHEERAJ/desi-city-master-todo/actions). Install it on an ARM64 Android device running Android 8.0 or newer with OpenGL ES 3.0 support. A Windows desktop executable is not currently provided.
 
-Use the left joystick to move. Drag the right side to rotate the camera.
-Near the starting car, tap the steering-wheel icon to enter. Use the joystick
-to steer and accelerate. Slow down before tapping the icon to exit.
-Tap the upper-right pause icon to pause or resume.
+## Project files
 
-## Project documents
-
-- [IMPORTANT-README.md](IMPORTANT-README.md) contains the supplied custom-engine brief.
-  Its requirements take precedence over the older Unreal instructions in the
-  original master brief, which is retained in the repository.
-- [ARCHITECTURE.md](ARCHITECTURE.md) describes the implementation and boundaries.
+- [IMPORTANT-README.md](IMPORTANT-README.md) preserves the supplied custom-engine brief.
 - [MASTER_TODO.md](MASTER_TODO.md) tracks the milestones.
-- [BUGS.md](BUGS.md) records known limitations and unverified behavior.
-- [ASSET_LICENSES.md](ASSET_LICENSES.md) tracks asset provenance.
+- [ARCHITECTURE.md](ARCHITECTURE.md) describes the implementation.
+- [models/README.md](models/README.md) explains the model sources.
+- [maps/README.md](maps/README.md) describes phases and the OSM extract.
+- [BUGS.md](BUGS.md) records current limitations.
 - [CHANGELOG.md](CHANGELOG.md) records changes.
 
-## Original models
+The supplied [vision image](docs/concept-art/desi-city-vision.png) is concept art. It shows the intended game and does not depict the current build.
 
-The checked-in OBJ models live in `models/`. Regenerate them with
-`python tools/generate_models.py` and verify them with
-`python tools/generate_models.py --check`. The generator uses only the
-Python standard library.
+## Validation
 
-See [models/README.md](models/README.md) for the asset layout and
-[maps/README.md](maps/README.md) for the three loadable map phases.
+Run `python tools/check_assets.py`, `python tools/check_city.py` and `python tools/generate_textures.py --check`. Host tests use CMake and CTest as described in the build guide. GitHub Actions also compiles the Android APK.
+
+Map data © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright). Model credits and license links are in [ASSET_LICENSES.md](ASSET_LICENSES.md).

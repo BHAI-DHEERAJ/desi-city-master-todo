@@ -1,5 +1,6 @@
 #include "desi/renderer.hpp"
 #include "desi/model_catalog.hpp"
+#include "desi/navigation.hpp"
 #include <android/log.h>
 #include <algorithm>
 #include <cstddef>
@@ -22,6 +23,18 @@ std::vector<unsigned char> readAsset(AAssetManager* manager,const char* path) {
         offset+=static_cast<size_t>(n);
     }
     AAsset_close(a); data.resize(offset); return data;
+}
+bool readModel(AAssetManager* assets,const char* path,MeshData& model,std::string& error) {
+    std::string materialPath(path);
+    materialPath.replace(materialPath.size()-4,4,".mtl");
+    auto obj=readAsset(assets,path), mtl=readAsset(assets,materialPath.c_str());
+    if(obj.empty() || mtl.empty()) { error="Missing OBJ or MTL"; return false; }
+    return loadObj(std::string(obj.begin(),obj.end()),model,error,std::string(mtl.begin(),mtl.end()));
+}
+void appendMesh(MeshData& target,const MeshData& part) {
+    auto offset=static_cast<uint32_t>(target.vertices.size());
+    target.vertices.insert(target.vertices.end(),part.vertices.begin(),part.vertices.end());
+    for(auto index:part.indices) target.indices.push_back(offset+index);
 }
 GLuint compile(AAssetManager* manager,const char* path,GLenum type) {
     auto bytes=readAsset(manager,path);
@@ -92,11 +105,13 @@ bool Renderer::initialize(AAssetManager* assets) {
     const char* files[]={"textures/ground.ppm","textures/road.ppm","textures/facade.ppm",
                          "textures/concrete.ppm","textures/glass.ppm"};
     for(unsigned i=0;i<5;++i) if(!texture(assets,files[i],textures_[i])) return false;
-    glBindTexture(GL_TEXTURE_2D,textures_[5]);
     const unsigned char white[]={255,255,255};
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,1,1,0,GL_RGB,GL_UNSIGNED_BYTE,white);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    for(unsigned i=5;i<textures_.size();++i) {
+        glBindTexture(GL_TEXTURE_2D,textures_[i]);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,1,1,0,GL_RGB,GL_UNSIGNED_BYTE,white);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    }
     std::vector<Vertex> verts;
     std::vector<unsigned short> inds;
     auto face=[&](Vec3 n,Vec3 u,Vec3 v) {
@@ -141,10 +156,20 @@ bool Renderer::initialize(AAssetManager* assets) {
         glVertexAttribDivisor(9,1);
     };
     instanceLayout();
+    MeshData houseFittings; std::string fittingError;
+    if(!readModel(assets,houseFittingsPath,houseFittings,fittingError)) {
+        __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",houseFittingsPath,fittingError.c_str()); return false;
+    }
     for(unsigned i=1;i<meshCount;++i) {
-        auto bytes=readAsset(assets,modelPaths[i]); MeshData model; std::string error;
-        if(!loadObj(std::string(bytes.begin(),bytes.end()),model,error)) {
+        MeshData model; std::string error;
+        if(!readModel(assets,modelPaths[i],model,error)) {
             __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",modelPaths[i],error.c_str()); return false;
+        }
+        if(i>=static_cast<unsigned>(MeshKind::HouseA) && i<=static_cast<unsigned>(MeshKind::HouseC))
+            appendMesh(model,houseFittings);
+        if(modelTextures[i][0]) {
+            glGenTextures(1,&modelTextures_[i]);
+            if(!texture(assets,modelTextures[i],modelTextures_[i])) return false;
         }
         auto& gpu=meshes_[i]; gpu.count=static_cast<GLsizei>(model.indices.size());
         glGenVertexArrays(1,&gpu.vao); glBindVertexArray(gpu.vao);
@@ -178,6 +203,7 @@ void Renderer::shutdown() {
     glDeleteVertexArrays(1,&vao_); glDeleteVertexArrays(1,&uiVao_);
     glDeleteBuffers(1,&vertices_); glDeleteBuffers(1,&indices_); glDeleteBuffers(1,&instances_);
     glDeleteBuffers(1,&uiBuffer_); glDeleteTextures(static_cast<GLsizei>(textures_.size()),textures_.data());
+    glDeleteTextures(static_cast<GLsizei>(modelTextures_.size()),modelTextures_.data());
     glDeleteTextures(1,&shadowDepth_); glDeleteFramebuffers(1,&shadowFbo_);
     for(auto& gpu:meshes_) {
         glDeleteVertexArrays(1,&gpu.vao); glDeleteBuffers(1,&gpu.vertices); glDeleteBuffers(1,&gpu.indices);
@@ -205,23 +231,34 @@ void Renderer::draw(const World& world,const Frame& f) {
                     MeshKind mesh=MeshKind::Box,float phase=0,float walking=0) {
         Instance item{transform(p,size,yaw),tint,phase,walking};
         float radius=std::sqrt(dot(size,size))*0.5f;
-        unsigned kind=static_cast<unsigned>(mesh);
-        if(kind>=static_cast<unsigned>(MeshKind::NpcA) && kind<=static_cast<unsigned>(MeshKind::NpcD)
-           && dot(p-f.eye,p-f.eye)>24*24)
-            mesh=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcLowA)+kind-static_cast<unsigned>(MeshKind::NpcA));
         unsigned index=static_cast<unsigned>(mesh);
         if(frustum.sphere(p,radius)) batches_[index][static_cast<unsigned>(mat)].push_back(item);
         if(cast && dot(p-focus,p-focus)<55*55) casters_[index].push_back(item);
     };
-    for(const auto& entry:world.chunks()) for(const Box& b:entry.second.boxes)
-        submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
+    auto submitVehicle=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool cast,float yaw,MeshKind kind) {
+        const Vec3 sizes[]={{2.183f,1.921f,4.2f},{1.631f,1.887f,4.2f},{1.975f,1.009f,4.2f},
+              {2.01f,1.247f,4.2f},{1.73f,1.544f,4.2f},{2.0f,1.48f,4.4f}};
+        Vec3 actual=size;
+        if(kind>=MeshKind::CarA && kind<=MeshKind::CarF) actual=sizes[static_cast<unsigned>(kind)-static_cast<unsigned>(MeshKind::CarA)];
+        else if(kind==MeshKind::Motorcycle) actual={0.706f,1.107f,2.1f};
+        else if(kind==MeshKind::Scooter) actual={0.725f,2.172f,2.1f};
+        else if(kind==MeshKind::ScooterAlt) actual={0.741f,1.45f,2.1f};
+        p.y+=0.5f*(actual.y-size.y);
+        submit(p,actual,tint,mat,cast,yaw,kind);
+    };
+    for(const auto& entry:world.chunks()) for(const Box& b:entry.second.boxes) {
+        if((b.mesh>=MeshKind::CarA && b.mesh<=MeshKind::CarF) ||
+           (b.mesh>=MeshKind::Motorcycle && b.mesh<=MeshKind::ScooterAlt))
+            submitVehicle(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh);
+        else submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
+    }
     for(const Box& b:world.actors(f.time))
         submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
     if(!f.driving)
         submit(f.player+Vec3{0,0.955f,0},{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,
                true,-f.yaw,MeshKind::Player,f.walkPhase,f.walking);
-    submit(f.vehicle+Vec3{0,0.74f,0},{2.15f,1.48f,4.0f},{1,1,1},Material::Solid,
-           true,-f.vehicleHeading,MeshKind::CarA);
+    submitVehicle(f.vehicle+Vec3{0,0.74f,0},{2.15f,1.48f,4.0f},{1,1,1},Material::Solid,
+             true,-f.vehicleHeading,MeshKind::CarF);
     glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
     glBindFramebuffer(GL_FRAMEBUFFER,shadowFbo_); glViewport(0,0,1024,1024);
     glClear(GL_DEPTH_BUFFER_BIT); glUseProgram(shadow_);
@@ -249,10 +286,12 @@ void Renderer::draw(const World& world,const Frame& f) {
     for(unsigned i=0;i<materialCount;++i) {
         float uvScale=(i==0)?0.25f:((i==1 || i==3 || i==4)?0.5f:0.0f);
         glUniform1f(glGetUniformLocation(scene_,"uWorldUvScale"),uvScale);
+        glUniform1f(glGetUniformLocation(scene_,"uEmission"),i==static_cast<unsigned>(Material::Emissive)?1.0f:0.0f);
         glBindTexture(GL_TEXTURE_2D,textures_[i]);
         for(unsigned m=0;m<meshCount;++m) {
             if(batches_[m][i].empty()) continue;
-            bool car=m>=static_cast<unsigned>(MeshKind::CarA) && m<=static_cast<unsigned>(MeshKind::CarC);
+            glBindTexture(GL_TEXTURE_2D,modelTextures_[m]?modelTextures_[m]:textures_[i]);
+            bool car=m>=static_cast<unsigned>(MeshKind::CarA) && m<=static_cast<unsigned>(MeshKind::CarF);
             float roughness=car?0.28f:(i==static_cast<unsigned>(Material::Glass)?0.24f:0.78f);
             glUniform1f(glGetUniformLocation(scene_,"uRoughness"),roughness);
             uploadAndDraw(batches_[m][i],static_cast<MeshKind>(m));
@@ -273,6 +312,30 @@ void Renderer::uiCircle(float x,float y,float r,Vec3 color,float alpha) {
     }
     uiShape(p,GL_TRIANGLE_FAN,color,alpha);
 }
+void Renderer::uiText(const char* text,float x,float y,float scale,Vec3 color) {
+    // Five-column uppercase bitmap glyphs, one integer per row.
+    static constexpr unsigned char glyphs[26][7]={
+        {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},
+        {30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},
+        {14,17,16,23,17,17,15},{17,17,17,31,17,17,17},{14,4,4,4,4,4,14},
+        {7,2,2,2,18,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},
+        {17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},
+        {30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},
+        {15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},
+        {17,17,17,17,17,10,4},{17,17,17,21,21,27,17},{17,17,10,4,10,17,17},
+        {17,17,10,4,4,4,4},{31,1,2,4,8,16,31}
+    };
+    std::vector<float> points;
+    for(const char* c=text;*c;++c,x+=6*scale) {
+        if(*c<'A' || *c>'Z') continue;
+        for(int row=0;row<7;++row) for(int col=0;col<5;++col) {
+            if(!(glyphs[*c-'A'][row] & (1<<(4-col)))) continue;
+            float l=x+col*scale,t=y+row*scale,r=l+scale,b=t+scale;
+            points.insert(points.end(),{l,t,r,t,l,b,l,b,r,t,r,b});
+        }
+    }
+    if(!points.empty()) uiShape(points,GL_TRIANGLES,color,1);
+}
 void Renderer::drawUi(const Frame& f) {
     ScreenControls c(f.width,f.height);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND);
@@ -282,6 +345,17 @@ void Renderer::drawUi(const Frame& f) {
     if(f.paused) {
         uiShape({0,0,static_cast<float>(f.width),0,0,static_cast<float>(f.height),
                  static_cast<float>(f.width),static_cast<float>(f.height)},GL_TRIANGLE_STRIP,{0.04f,0.07f,0.10f},0.48f);
+        float titleScale=std::min(f.width/100.0f,f.height/55.0f);
+        uiText("TRAVEL TO REGION",f.width*0.06f,f.height*0.15f,titleScale,{0.95f,0.98f,1});
+        for(int i=0;i<static_cast<int>(destinations.size());++i) {
+            auto b=travelButton(i,f.width,f.height);
+            uiShape({b.x,b.y,b.x+b.w,b.y,b.x,b.y+b.h,b.x+b.w,b.y+b.h},
+                    GL_TRIANGLE_STRIP,{0.10f,0.24f,0.30f},0.94f);
+            const char* label=destinations[i].label;
+            float n=static_cast<float>(std::strlen(label));
+            float s=std::min(b.w/(n*7),b.h/11);
+            uiText(label,b.x+(b.w-(n*6-1)*s)/2,b.y+(b.h-7*s)/2,s,{0.94f,0.98f,1});
+        }
     } else {
         uiCircle(c.stickX,c.stickY,c.radius,{0.85f,0.94f,1},0.27f);
         uiCircle(c.stickX,c.stickY,c.radius*0.93f,{0.08f,0.15f,0.20f},0.35f);
@@ -305,6 +379,12 @@ void Renderer::drawUi(const Frame& f) {
             uiShape({x+dx*r,y-r*0.45f,x+(dx+0.25f)*r,y-r*0.45f,
                      x+dx*r,y+r*0.45f,x+(dx+0.25f)*r,y+r*0.45f},GL_TRIANGLE_STRIP,{1,1,1},1);
     }
+    const char* credit="MAP DATA OPENSTREETMAP CONTRIBUTORS";
+    float s=std::min(f.width/270.0f,f.height/160.0f);
+    float textWidth=(std::strlen(credit)*6-1)*s, tx=(f.width-textWidth)/2, ty=f.height-9*s;
+    uiShape({tx-s,ty-s,tx+textWidth+s,ty-s,tx-s,ty+8*s,tx+textWidth+s,ty+8*s},
+            GL_TRIANGLE_STRIP,{0.03f,0.06f,0.08f},0.80f);
+    uiText(credit,tx,ty,s,{1,1,1});
     glDisable(GL_BLEND);
 }
 }

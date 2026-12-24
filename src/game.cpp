@@ -62,6 +62,19 @@ bool Game::interact(const World& world) {
     }
     return false;
 }
+bool Game::travel(World& world,Vec3 destination) {
+    world.update(destination);
+    if(world.blocked(destination.x,destination.z,0.32f)) { world.update(player); return false; }
+    player=destination; driving=false; vehicle.speed=0;
+    // Keep the starter vehicle close to the player at each destination.
+    for(float offset:{3.0f,-3.0f}) {
+        Vec3 at=destination; at.x+=offset;
+        if(vehicle.fits(world,at,pi/2)) {
+            vehicle.position=at; vehicle.heading=pi/2; break;
+        }
+    }
+    return true;
+}
 void Game::update(World& world,float dt,float x,float y,float yaw) {
     dt=std::clamp(dt,0.0f,0.05f);
     if(driving) {

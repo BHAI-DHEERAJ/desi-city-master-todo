@@ -17,13 +17,17 @@
 - [x] Add streamed prototype cells, collision, third-person camera and touch controls.
 - [x] Add pause/resume and host tests.
 - [ ] Verify rendering, lifecycle and controls on an Android phone.
-- [x] Add lower-detail NPC meshes for distant characters.
+- [ ] Add lower-detail NPC meshes for distant characters.
 - [ ] Add compressed assets, asynchronous loading and profiling.
 
 ## Phase 2 — City district
 
 - [x] Add original houses, parked cars, trees and varied district layouts.
+- [x] Add hand-authored OBJ and MTL source for characters, vehicles and houses.
 - [x] Split the world into loadable map phases and organize individual OBJ and MTL assets.
+- [x] Import the Mumbai waterfront extract with roads, buildings, parks and bridge segments.
+- [x] Add separate desert, forest, cyber city, village and base phases with region travel.
+- [x] Import licensed character and vehicle sources and record attribution.
 - [ ] Replace prototype geometry with authored buildings, streets and props.
 - [ ] Add terrain variation, water, vegetation, weather and day/night lighting.
 - [ ] Expand chunk streaming and test boundary traversal.
@@ -37,6 +41,7 @@
 ## Phase 4 — Vehicles
 
 - [x] Add one drivable car with entry, exit, steering, collision and local persistence.
+- [x] Add a hand-authored motorcycle as a parked scenery asset.
 - [ ] Implement vehicle physics, entry, driving, damage and ownership.
 - [ ] Add traffic, garages and vehicle shops.
 
@@ -72,6 +77,8 @@
 
 ## Phase 12 — World expansion
 
+- [x] Add initial villages, forest, desert, water and bridge regions.
+- [x] Add a fictional cyber city and an unarmed military base environment.
 - [ ] Add districts, villages, forests, rivers, bridges and airports.
 
 ## Phase 13 — Polish

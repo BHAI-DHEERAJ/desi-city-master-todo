@@ -1,52 +1,21 @@
 # Architecture
 
-## Platform and lifecycle
+## Platform and rendering
 
-`src/android_main.cpp` uses the NDK native app glue for window and input
-events. EGL owns the display, surface and ES 3 context. Window termination
-releases GPU resources. A new window recreates them from packaged assets.
-Focus loss clears active touches. The game loop clamps long frame times.
+The Android application uses NativeActivity, native app glue, EGL and OpenGL ES 3.0. Window lifecycle events recreate GPU resources. The renderer loads OBJ/MTL meshes and PPM textures, batches instances by mesh and material, culls against the camera frustum and renders a directional shadow map. The HUD provides touch controls, region travel and map attribution.
 
-## Rendering
+Imported character meshes carry simplified joint groups for a procedural walking cycle. Model paths and color textures are registered in `include/desi/model_catalog.hpp`. The source assets and their provenance are stored under `models/imported/`.
 
-`Renderer` loads shader and texture assets, builds a shared cube mesh and
-loads the original OBJ models. Instances are grouped by mesh and material.
-The renderer performs a directional depth-map pass, then draws the visible
-scene with directional and local lighting, a filtered shadow lookup and
-distance fog. A separate 2D pass draws the touch controls.
+## World
 
-World-space UVs tile ground, road and concrete textures. Building facades
-use mesh UVs. Frustum planes cull bounding spheres before scene submission.
-The current point light represents a nearby street lamp. Shadow coverage is
-limited to the area around the player. Player and NPC vertices carry joint IDs
-for a procedural walk cycle in both the scene and shadow passes. Distant NPCs
-use lower-detail meshes.
+`World` streams a 5 × 5 neighborhood of 32-metre cells. The Mumbai feature database is loaded into a spatial index. Roads and bridges are short oriented segments, buildings and parks use oriented bounding boxes, and water is classified on a cell grid. Water blocks movement except on bridge segments. Feature data is an approximation of the OpenStreetMap source.
 
-## World and movement
+Outside Mumbai, `maps/phases/` defines district layouts. Desert, forest, cyber city, village and base phases use separate geometry rules. Other areas have a repeating procedural background. Collision uses horizontal bounds and subdivided movement. The pause menu offers travel to six destinations.
 
-`World` deterministically generates 32-metre cells around the player and
-evicts distant cells. Commercial, residential, industrial, park and river cells
-have distinct layouts. Building and parked-car bounds support circle-versus-box collision.
-Movement is subdivided and resolved along each horizontal axis. The camera
-shortens its boom near obstacles. NPCs follow deterministic sidewalk paths.
-Map phases define contiguous district sectors and are loaded from
-`maps/phases/`. The runtime streams nearby geometry from those definitions.
+## Gameplay
 
-The `Game` layer handles entry and exit, vehicle acceleration, steering and
-collision. It serializes the player and vehicle state for local saving.
+`Game` handles walking, vehicle entry and exit, steering, acceleration and local save/load. NPCs use deterministic movement. The base contains unarmed uniformed staff. Traffic, interiors, detailed navigation, schedules and most simulation systems remain planned.
 
-## Assets and tests
+## Validation and limits
 
-`tools/generate_textures.py` writes deterministic RGB PPM files.
-`tools/generate_models.py` creates colored OBJ and MTL models and NPC LODs. Gradle stages
-shaders, textures, models and data into the APK. `src/mesh.cpp` triangulates
-OBJ faces and calculates missing normals. The host CMake target tests the
-world, movement, frustum and mesh parser without Android.
-
-## Boundaries
-
-The renderer currently has a fixed set of meshes and materials. General
-mesh registration, asynchronous loading, LOD, compressed textures, more
-complete animation and profiling remain future work. World generation is
-local and synchronous. Gameplay systems beyond movement and collision are
-not implemented.
+Host CMake tests cover world loading, movement, travel and OBJ parsing. GitHub Actions validates textures, models, map features and shaders, then builds an ARM64 Android APK. Asset loading and world generation are synchronous. Device performance and long-session behavior need physical testing.

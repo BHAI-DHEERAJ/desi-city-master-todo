@@ -1,5 +1,6 @@
 #include "desi/renderer.hpp"
 #include "desi/game.hpp"
+#include "desi/navigation.hpp"
 #include <android/input.h>
 #include <android/log.h>
 #include <android/native_window.h>
@@ -44,6 +45,9 @@ bool loadMapPhases(AAssetManager* assets,World& world) {
         ++count;
     }
     if(!count) return false;
+    if(!loaded.loadCity(readPackagedFile(assets,"maps/osm/mumbai_worli/city.features"),error)) {
+        __android_log_print(ANDROID_LOG_ERROR,tag,"Could not load Mumbai city features"); return false;
+    }
     world=std::move(loaded); return true;
 }
 struct App {
@@ -63,14 +67,17 @@ struct App {
         if(!loadMapPhases(native->activity->assetManager,world))
             __android_log_print(ANDROID_LOG_ERROR,tag,"Using procedural fallback map");
         std::ifstream in(savePath());
+        bool restored=false;
         if(in) {
             std::string data((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
-            if(!game.restore(data)) __android_log_print(ANDROID_LOG_WARN,tag,"Ignoring invalid save");
+            restored=game.restore(data);
+            if(!restored) __android_log_print(ANDROID_LOG_WARN,tag,"Ignoring invalid save");
         }
+        if(!restored) game.travel(world,destinations[0].position);
         world.update(game.player);
         if((!game.driving && world.blocked(game.player.x,game.player.z,0.32f)) ||
            !game.vehicle.fits(world,game.vehicle.position,game.vehicle.heading)) {
-            game=Game{}; world.update(game.player);
+            game=Game{}; game.travel(world,destinations[0].position); world.update(game.player);
         }
         if(game.driving) yaw=game.vehicle.heading;
     }
@@ -177,7 +184,13 @@ struct App {
             if((x-c.pauseX)*(x-c.pauseX)+(y-c.pauseY)*(y-c.pauseY)<=c.pauseRadius*c.pauseRadius*1.6f) {
                 paused=!paused; resetTouch(); save(); return 1;
             }
-            if(paused) return 1;
+            if(paused) {
+                int destination=travelHit(x,y,width,height);
+                if(destination>=0 && game.travel(world,destinations[destination].position)) {
+                    paused=false; resetTouch(); save();
+                }
+                return 1;
+            }
             if(game.canInteract() && (x-c.actionX)*(x-c.actionX)+(y-c.actionY)*(y-c.actionY)<=c.actionRadius*c.actionRadius*1.3f) {
                 if(game.interact(world)) { yaw=game.vehicle.heading; resetTouch(); save(); }
                 return 1;

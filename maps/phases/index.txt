@@ -1,3 +1,8 @@
 phase_01.map
 phase_02.map
 phase_03.map
+phase_04.map
+phase_05.map
+phase_06.map
+phase_07.map
+phase_08.map

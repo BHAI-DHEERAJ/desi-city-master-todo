@@ -35,6 +35,7 @@ private:
     GLuint scene_=0, shadow_=0, ui_=0, sky_=0, vao_=0, vertices_=0, indices_=0, instances_=0;
     GLuint shadowFbo_=0, shadowDepth_=0, uiVao_=0, uiBuffer_=0;
     std::array<GpuMesh,meshCount> meshes_;
+    std::array<GLuint,meshCount> modelTextures_{};
     std::array<GLuint,static_cast<unsigned>(Material::Count)> textures_{};
     GLint indexCount_=0;
     std::array<std::array<std::vector<Instance>,materialCount>,meshCount> batches_;
@@ -43,5 +44,6 @@ private:
     void drawUi(const Frame& frame);
     void uiCircle(float x,float y,float r,Vec3 color,float alpha);
     void uiShape(const std::vector<float>& points,GLenum mode,Vec3 color,float alpha);
+    void uiText(const char* text,float x,float y,float scale,Vec3 color);
 };
 }

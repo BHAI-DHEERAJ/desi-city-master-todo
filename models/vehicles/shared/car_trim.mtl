@@ -1,0 +1,8 @@
+newmtl alloy
+Kd 0.55 0.56 0.55
+newmtl paint
+Kd 0.20 0.24 0.28
+newmtl mirror
+Kd 0.48 0.58 0.61
+newmtl trim
+Kd 0.11 0.12 0.13

@@ -8,7 +8,11 @@ static uint32_t hashCell(int x,int z) {
     uint32_t h=static_cast<uint32_t>(x)*0x9e3779b9u ^ static_cast<uint32_t>(z)*0x85ebca6bu;
     h ^= h>>16; h*=0x7feb352du; h^=h>>15; h*=0x846ca68bu; return h^(h>>16);
 }
+bool World::inCity(int x,int z) const {
+    return x>=cityMinX_ && x<=cityMaxX_ && z>=cityMinZ_ && z<=cityMaxZ_;
+}
 District World::districtAt(int x,int z) const {
+    if(inCity(x,z)) return waterCells_.count({x,z})?District::River:District::Commercial;
     auto cell=districts_.find({x,z});
     if(cell!=districts_.end()) return cell->second;
     int band=((x%8)+8)%8;
@@ -22,32 +26,86 @@ District World::districtAt(int x,int z) const {
 bool World::loadPhase(const std::string& text,std::string& error) {
     std::istringstream in(text); std::string key; int version,phase,ox,oz,w,h;
     auto fail=[&]() { error="Invalid or overlapping map phase"; return false; };
-    if(!(in>>key>>version) || key!="DESI_MAP" || version!=1 ||
+    if(!(in>>key>>version) || key!="DESI_MAP" || (version!=1 && version!=2) ||
        !(in>>key>>phase) || key!="phase" || phase<1 || phases_.count(phase) ||
        !(in>>key>>ox>>oz) || key!="origin" || ox< -10000 || ox>10000 || oz< -10000 || oz>10000 ||
        !(in>>key>>w>>h) || key!="size" || w<1 || h<1 || w>128 || h>128 ||
-       !(in>>key) || key!="cells") return fail();
+       !(in>>key) || (version==1 && key!="cells") || (version==2 && key!="fill")) return fail();
     std::map<std::pair<int,int>,District> cells;
-    for(int z=0;z<h;++z) {
+    auto district=[](char symbol,District& d) {
+        switch(symbol) {
+            case 'C': d=District::Commercial; break;
+            case 'R': d=District::Residential; break;
+            case 'I': d=District::Industrial; break;
+            case 'P': d=District::Park; break;
+            case 'W': d=District::River; break;
+            case 'D': d=District::Desert; break;
+            case 'F': d=District::Forest; break;
+            case 'N': d=District::NeonCity; break;
+            case 'V': d=District::Village; break;
+            case 'B': d=District::Base; break;
+            default: return false;
+        }
+        return true;
+    };
+    if(version==1) for(int z=0;z<h;++z) {
         std::string row; if(!(in>>row) || static_cast<int>(row.size())!=w) return fail();
         for(int x=0;x<w;++x) {
             District d;
-            switch(row[x]) {
-                case 'C': d=District::Commercial; break;
-                case 'R': d=District::Residential; break;
-                case 'I': d=District::Industrial; break;
-                case 'P': d=District::Park; break;
-                case 'W': d=District::River; break;
-                default: return fail();
-            }
+            if(!district(row[x],d)) return fail();
             std::pair<int,int> position={ox+x,oz+z};
             if(districts_.count(position)) return fail();
             cells.emplace(position,d);
+        }
+    } else {
+        char symbol; District base;
+        if(!(in>>symbol) || !district(symbol,base)) return fail();
+        for(int z=0;z<h;++z) for(int x=0;x<w;++x) {
+            if(districts_.count({ox+x,oz+z})) return fail();
+            cells[{ox+x,oz+z}]=base;
+        }
+        while(in>>key) {
+            int x,z,pw,ph; District d;
+            if(key!="patch" || !(in>>x>>z>>pw>>ph>>symbol) || !district(symbol,d) ||
+               x<0 || z<0 || pw<1 || ph<1 || x+pw>w || z+ph>h) return fail();
+            for(int j=z;j<z+ph;++j) for(int i=x;i<x+pw;++i) cells[{ox+i,oz+j}]=d;
         }
     }
     in>>std::ws; if(!in.eof()) return fail();
     districts_.insert(cells.begin(),cells.end()); phases_.insert(phase); chunks_.clear();
     error.clear(); return true;
+}
+bool World::loadCity(const std::string& text,std::string& error) {
+    std::istringstream in(text); std::string key; int version,x0,z0,x1,z1;
+    auto fail=[&]() { error="Invalid city features"; return false; };
+    if(!(in>>key>>version) || key!="DESI_CITY" || version!=1 ||
+       !(in>>key>>x0>>z0>>x1>>z1) || key!="bounds" || x0>x1 || z0>z1 ||
+       x0< -10000 || x1>10000 || z0< -10000 || z1>10000 || x1-x0>512 || z1-z0>512) return fail();
+    std::map<std::pair<int,int>,std::vector<CityFeature>> features;
+    std::set<std::pair<int,int>> water;
+    while(in>>key) {
+        if(key=="watercell") {
+            int x,z; if(!(in>>x>>z) || x<x0 || x>x1 || z<z0 || z>z1) return fail();
+            water.insert({x,z}); continue;
+        }
+        CityFeature f{};
+        if(key=="road") f.kind=CityFeature::Kind::Road;
+        else if(key=="bridge") f.kind=CityFeature::Kind::Bridge;
+        else if(key=="building") f.kind=CityFeature::Kind::Building;
+        else if(key=="park") f.kind=CityFeature::Kind::Park;
+        else if(key=="water") f.kind=CityFeature::Kind::Water;
+        else return fail();
+        if(!(in>>f.x>>f.z>>f.width>>f.depth>>f.height>>f.yaw) ||
+           !std::isfinite(f.x) || !std::isfinite(f.z) || !std::isfinite(f.width) ||
+           !std::isfinite(f.depth) || !std::isfinite(f.height) || !std::isfinite(f.yaw) ||
+           f.width<=0 || f.depth<=0 || f.width>10000 || f.depth>10000 || f.height<0 || f.height>100) return fail();
+        int x=chunkIndex(f.x),z=chunkIndex(f.z);
+        if(x<x0 || x>x1 || z<z0 || z>z1) return fail();
+        features[{x,z}].push_back(f);
+    }
+    if(!in.eof() || features.empty()) return fail();
+    cityMinX_=x0; cityMinZ_=z0; cityMaxX_=x1; cityMaxZ_=z1;
+    cityFeatures_=std::move(features); waterCells_=std::move(water); chunks_.clear(); error.clear(); return true;
 }
 Chunk World::generate(int x,int z) const {
     Chunk c; c.district=districtAt(x,z); float ox=x*chunkSize, oz=z*chunkSize;
@@ -61,7 +119,96 @@ Chunk World::generate(int x,int z) const {
     auto wall=[&](float x,float z,float w,float d) {
         c.walls.push_back({ox+x-w/2,ox+x+w/2,oz+z-d/2,oz+z+d/2});
     };
+    if(inCity(x,z)) {
+        auto cityBox=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool shadow,float yaw=0) {
+            c.boxes.push_back({p,size,tint,mat,shadow,MeshKind::Box,yaw});
+        };
+        bool sea=waterCells_.count({x,z})!=0;
+        cityBox({ox+16,sea?-0.55f:-0.22f,oz+16},{32,sea?0.5f:0.4f,32},
+                sea?Vec3{0.40f,0.75f,0.86f}:Vec3{0.73f,0.72f,0.67f},
+                sea?Material::Glass:Material::Concrete,false);
+        auto found=cityFeatures_.find({x,z});
+        if(found==cityFeatures_.end()) return c;
+        for(const auto& f:found->second) {
+            float co=std::cos(f.yaw),si=std::sin(f.yaw);
+            auto at=[&](float dx,float y,float dz) { return Vec3{f.x+co*dx+si*dz,y,f.z-si*dx+co*dz}; };
+            if(f.kind==CityFeature::Kind::Road || f.kind==CityFeature::Kind::Bridge) {
+                bool bridge=f.kind==CityFeature::Kind::Bridge;
+                cityBox(at(0,bridge?0.015f:0.005f,0),{f.width,0.10f,f.depth},{1,1,1},Material::Road,false,f.yaw);
+                if(bridge) for(float side:{-1.0f,1.0f}) {
+                    cityBox(at(side*(f.width/2-0.12f),0.49f,0),{0.20f,0.85f,f.depth},
+                            {0.72f,0.72f,0.67f},Material::Concrete,true,f.yaw);
+                }
+            } else if(f.kind==CityFeature::Kind::Building) {
+                uint32_t hash=hashCell(static_cast<int>(f.x),static_cast<int>(f.z));
+                const Vec3 colors[]={{0.82f,0.74f,0.61f},{0.74f,0.78f,0.76f},{0.84f,0.68f,0.57f},{0.69f,0.72f,0.77f}};
+                cityBox(at(0,f.height/2,0),{f.width,f.height,f.depth},colors[hash%4],Material::Facade,true,f.yaw);
+                cityBox(at(0,f.height+0.12f,0),{f.width+0.18f,0.24f,f.depth+0.18f},
+                        {0.58f,0.59f,0.57f},Material::Concrete,true,f.yaw);
+                float ex=(std::abs(co)*f.width+std::abs(si)*f.depth)/2;
+                float ez=(std::abs(si)*f.width+std::abs(co)*f.depth)/2;
+                c.walls.push_back({f.x-ex,f.x+ex,f.z-ez,f.z+ez});
+            } else if(f.kind==CityFeature::Kind::Water) {
+                cityBox(at(0,0.002f,0),{f.width,0.025f,f.depth},{0.44f,0.78f,0.90f},Material::Glass,false,f.yaw);
+            } else if(f.kind==CityFeature::Kind::Park) {
+                cityBox(at(0,0.01f,0),{f.width,0.05f,f.depth},{0.60f,0.82f,0.48f},Material::Ground,false,f.yaw);
+                int nx=std::min(5,static_cast<int>(f.width/7)), nz=std::min(5,static_cast<int>(f.depth/7));
+                for(int a=0;a<nx;++a) for(int b=0;b<nz;++b) {
+                    Vec3 p=at((a+0.5f)*f.width/nx-f.width/2,2.25f,(b+0.5f)*f.depth/nz-f.depth/2);
+                    c.boxes.push_back({p,{3.4f,4.5f,3.4f},{1,1,1},Material::Solid,true,MeshKind::Tree});
+                }
+            }
+        }
+        return c;
+    }
     const Vec3 white={1,1,1}, curb={0.66f,0.65f,0.59f};
+    if(c.district==District::Desert || c.district==District::Forest) {
+        uint32_t seed=hashCell(x,z);
+        bool desert=c.district==District::Desert;
+        box({16,-0.22f,16},{32,0.4f,32},desert?Vec3{0.76f,0.57f,0.32f}:Vec3{0.22f,0.35f,0.17f},Material::Solid,false);
+        for(int i=0;i<9;++i) {
+            float tx=5.0f+(i%3)*10.5f+static_cast<float>((seed>>(i*3%24))%5)*0.38f;
+            float tz=5.0f+(i/3)*10.5f+static_cast<float>((seed>>(i*2%24))%5)*0.38f;
+            if(desert) {
+                model({tx,0.40f,tz},{9.0f,0.8f,8.0f},MeshKind::Dune,static_cast<float>((seed>>(i*3%24))%6)*pi/6);
+            } else {
+                float scale=0.75f+static_cast<float>((seed>>(i*3%24))%6)*0.07f;
+                model({tx,2.25f*scale,tz},{3.4f*scale,4.5f*scale,3.4f*scale},MeshKind::Tree);
+                wall(tx,tz,0.45f,0.45f);
+            }
+        }
+        return c;
+    }
+    if(c.district==District::Village || c.district==District::NeonCity || c.district==District::Base) {
+        bool neon=c.district==District::NeonCity, base=c.district==District::Base;
+        box({16,-0.22f,16},{32,0.4f,32},neon?Vec3{0.10f,0.13f,0.20f}:Vec3{0.55f,0.55f,0.37f},Material::Solid,false);
+        box({16,0.01f,0},{32,0.06f,5},white,Material::Road,false);
+        box({0,0.01f,16},{5,0.06f,32},white,Material::Road,false);
+        if(neon) {
+            uint32_t h=hashCell(x,z); float height=13.0f+static_cast<float>(h%7)*3.0f;
+            Vec3 glow=(h%2)?Vec3{0.10f,0.84f,1.0f}:Vec3{1.0f,0.12f,0.58f};
+            box({19,height/2,19},{13,height,13},{0.19f,0.24f,0.32f},Material::Facade);
+            box({19,height+0.2f,19},{13.5f,0.4f,13.5f},{0.24f,0.29f,0.36f},Material::Concrete);
+            for(float y=2;y<height;y+=3.0f) {
+                box({19,y,12.46f},{12.8f,0.17f,0.12f},glow,Material::Emissive,false);
+                box({12.46f,y,19},{0.12f,0.17f,12.8f},glow,Material::Emissive,false);
+            }
+            wall(19,19,13,13);
+        } else if(base) {
+            box({19,0.02f,19},{22,0.08f,22},curb,Material::Concrete,false);
+            box({19,3.5f,22},{17,7,11},{0.54f,0.58f,0.45f},Material::Facade);
+            box({19,7.2f,22},{17.5f,0.4f,11.5f},{0.39f,0.43f,0.35f},Material::Concrete);
+            wall(19,22,17,11);
+            model({19,2.575f,10},{9.2f,5.15f,8.5f},MeshKind::HouseB); wall(19,10,9.2f,8.5f);
+        } else {
+            for(float hz:{13.0f,24.0f}) {
+                model({19,2.575f,hz},{9.2f,5.15f,8.5f},hz<20?MeshKind::HouseA:MeshKind::HouseC);
+                wall(19,hz,9.2f,8.5f);
+            }
+            model({9,2.25f,20},{3.4f,4.5f,3.4f},MeshKind::Tree); wall(9,20,0.4f,0.4f);
+        }
+        return c;
+    }
     box({16,-0.22f,16},{32,0.4f,32},white,Material::Ground,false);
     // Roads meet at the south-west corner of every cell.
     box({16,0.005f,0},{32,0.035f,7},white,Material::Road,false);
@@ -111,14 +258,16 @@ Chunk World::generate(int x,int z) const {
         c.boxes.back().mesh=MeshKind::Bollard;
     }
     // Parked vehicles have original bodywork, glazing, lights and wheels.
-    MeshKind car=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+h%3);
+    MeshKind car=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+h%5);
     if(x!=0 || z!=0) {
         model({20,0.74f,2.2f},{2.15f,1.48f,4.0f},car,-pi/2);
         wall(20,2.2f,4.0f,2.15f);
     }
-    MeshKind other=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+(h+1)%3);
+    MeshKind other=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+(h+1)%5);
     model({2.2f,0.74f,22},{2.15f,1.48f,4.0f},other);
     wall(2.2f,22,2.15f,4.0f);
+    model({7.4f,0.65f,24},{0.85f,1.30f,2.10f},MeshKind::Motorcycle);
+    model({8.3f,0.65f,25.9f},{0.85f,1.30f,2.10f},MeshKind::ScooterAlt);
     return c;
 }
 void World::update(Vec3 p) {
@@ -131,6 +280,19 @@ void World::update(Vec3 p) {
         if(!chunks_.count({x,z})) chunks_.emplace(std::make_pair(x,z),generate(x,z));
 }
 bool World::blocked(float x,float z,float r) const {
+    int cx=chunkIndex(x),cz=chunkIndex(z);
+    if(inCity(cx,cz) && waterCells_.count({cx,cz})) {
+        bool onBridge=false;
+        for(int a=cx-1;a<=cx+1;++a) for(int b=cz-1;b<=cz+1;++b) {
+            auto found=cityFeatures_.find({a,b}); if(found==cityFeatures_.end()) continue;
+            for(const auto& f:found->second) if(f.kind==CityFeature::Kind::Bridge) {
+                float dx=x-f.x,dz=z-f.z,c=std::cos(f.yaw),s=std::sin(f.yaw);
+                float localX=c*dx-s*dz,localZ=s*dx+c*dz;
+                if(std::abs(localX)<f.width/2-r && std::abs(localZ)<f.depth/2+0.1f) onBridge=true;
+            }
+        }
+        if(!onBridge) return true;
+    }
     for(const auto& entry:chunks_) for(const auto& b:entry.second.walls) {
         float qx=std::clamp(x,b.minX,b.maxX), qz=std::clamp(z,b.minZ,b.maxZ);
         float dx=x-qx,dz=z-qz;
@@ -152,6 +314,26 @@ std::vector<Box> World::actors(float seconds) const {
     for(const auto& entry:chunks_) {
         int x=entry.first.first,z=entry.first.second; uint32_t h=hashCell(x,z);
         float ox=x*chunkSize,oz=z*chunkSize;
+        if(inCity(x,z)) {
+            auto found=cityFeatures_.find({x,z});
+            if(found==cityFeatures_.end()) continue;
+            int count=0;
+            for(const auto& f:found->second) {
+                if(f.kind!=CityFeature::Kind::Road || f.depth<4 || count>=2) continue;
+                float t=seconds*0.13f+static_cast<float>(h%100)*0.06f+count*2;
+                float side=f.width/2+0.65f, along=std::sin(t)*f.depth*0.35f;
+                float co=std::cos(f.yaw),si=std::sin(f.yaw);
+                Vec3 p={f.x+co*side+si*along,1.05f,f.z-si*side+co*along};
+                if(blocked(p.x,p.z,0.32f)) continue;
+                MeshKind kind=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcA)+(h+count)%3);
+                result.push_back({p,{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,true,kind,
+                                  f.yaw+(std::cos(t)>0?0:pi),seconds*8+t,std::abs(std::cos(t))});
+                ++count;
+            }
+            continue;
+        }
+        District district=districtAt(x,z);
+        if(district==District::Desert || district==District::Forest) continue;
         for(int i=0;i<2;++i) {
             float seed=static_cast<float>((h>>(i*8))%100)*0.0628f;
             float t=seconds*0.14f+seed, wave=std::sin(t), direction=std::cos(t);
@@ -163,9 +345,10 @@ std::vector<Box> World::actors(float seconds) const {
                 p={ox+18+wave*8,1.05f,oz+5.1f};
                 yaw=direction>0?-pi/2:pi/2;
             }
-            MeshKind kind=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcA)+((h>>(i*4))%4));
+            MeshKind kind=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcA)+((h>>(i*4))%3));
             float scale=0.94f+static_cast<float>((h>>(i*6+3))%9)*0.012f;
-            result.push_back({p,{0.94f*scale,1.91f*scale,0.52f*scale},{1,1,1},
+            Vec3 tint=district==District::Base?Vec3{0.63f,0.68f,0.46f}:Vec3{1,1,1};
+            result.push_back({p,{0.94f*scale,1.91f*scale,0.52f*scale},tint,
                               Material::Solid,true,kind,yaw,seconds*8+seed,std::abs(direction)});
         }
     }

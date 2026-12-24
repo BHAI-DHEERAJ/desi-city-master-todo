@@ -7,8 +7,11 @@ def stageAssets = tasks.register("stageGameAssets", Sync) {
     from(rootProject.file("../shaders")) { into("shaders") }
     from(rootProject.file("../textures")) { into("textures") }
     from(rootProject.file("../assets")) { into("data") }
-    from(rootProject.file("../models")) { into("models") }
-    from(rootProject.file("../maps")) { into("maps") }
+    from(rootProject.file("../models")) {
+        into("models")
+        exclude "**/source.glb", "**/source.zip", "**/source.json", "**/texture_size.json", "**/color.png", "**/color.jpg"
+    }
+    from(rootProject.file("../maps")) { into("maps"); exclude "**/source.osm", "**/*.md" }
 }
 
 android {

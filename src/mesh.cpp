@@ -1,6 +1,7 @@
 #include "desi/mesh.hpp"
 #include <sstream>
 #include <limits>
+#include <map>
 
 namespace desi {
 namespace {
@@ -26,9 +27,26 @@ int resolve(int index,size_t count) {
     return static_cast<int>(count)+index;
 }
 }
-bool loadObj(const std::string& text,MeshData& output,std::string& error) {
+bool loadObj(const std::string& text,MeshData& output,std::string& error,const std::string& materialText) {
     std::vector<Vec3> positions,normals,colors;
     std::vector<float> joints;
+    std::vector<bool> colored;
+    std::map<std::string,Vec3> materials;
+    {
+        std::istringstream mtl(materialText); std::string line,name;
+        while(std::getline(mtl,line)) {
+            std::istringstream row(line); std::string type; row>>type;
+            if(type=="newmtl") row>>name;
+            else if(type=="Kd" && !name.empty()) {
+                Vec3 c; if(row>>c.x>>c.y>>c.z) materials[name]=c;
+            }
+        }
+    }
+    Vec3 materialColor={1,1,1}, dimensions={1,1,1};
+    bool meterCoordinates=false,smooth=false;
+    float jointGroup=0;
+    std::vector<Vec3> smoothNormals;
+    std::vector<int> smoothRefs;
     std::vector<std::pair<float,float>> uvs;
     MeshData mesh; std::istringstream input(text); std::string line; int lineNumber=0;
     auto fail=[&]() { error="Invalid OBJ at line "+std::to_string(lineNumber); return false; };
@@ -37,16 +55,34 @@ bool loadObj(const std::string& text,MeshData& output,std::string& error) {
         if(type=="v" || type=="vn") {
             Vec3 v; if(!(row>>v.x>>v.y>>v.z)) return fail();
             if(type=="v") {
+                if(meterCoordinates)
+                    v={v.x/dimensions.x,(v.y-dimensions.y*0.5f)/dimensions.y,v.z/dimensions.z};
                 positions.push_back(v);
-                Vec3 color={1,1,1}; float joint=0;
-                if(row>>color.x>>color.y>>color.z) { if(!(row>>joint)) joint=0; }
-                else color={1,1,1};
-                colors.push_back(color); joints.push_back(joint);
-            } else normals.push_back(v);
-        } else if(type=="#" && !joints.empty()) {
-            std::string label; float joint;
-            if(row>>label>>joint && label=="joint" && joint>=1 && joint<=4)
-                joints.back()=joint;
+                smoothNormals.push_back({});
+                Vec3 color={1,1,1}; bool hasColor=static_cast<bool>(row>>color.x>>color.y>>color.z);
+                colors.push_back(hasColor?color:Vec3{1,1,1}); colored.push_back(hasColor);
+                joints.push_back(jointGroup);
+            } else {
+                if(meterCoordinates) v={v.x*dimensions.x,v.y*dimensions.y,v.z*dimensions.z};
+                normals.push_back(v);
+            }
+        } else if(type=="#") {
+            std::string label; row>>label;
+            if(label=="dimensions" && positions.empty()) {
+                if(!(row>>dimensions.x>>dimensions.y>>dimensions.z) ||
+                   dimensions.x<=0 || dimensions.y<=0 || dimensions.z<=0) return fail();
+                meterCoordinates=true;
+            } else if(label=="joint_group") {
+                float joint; if(!(row>>joint) || joint<0 || joint>4) return fail();
+                jointGroup=joint;
+            } else if(label=="joint" && !joints.empty()) {
+                float joint; if(row>>joint && joint>=1 && joint<=4) joints.back()=joint;
+            }
+        } else if(type=="usemtl") {
+            std::string name; row>>name;
+            auto found=materials.find(name); materialColor=found==materials.end()?Vec3{1,1,1}:found->second;
+        } else if(type=="s") {
+            std::string group; row>>group; smooth=group!="off" && group!="0";
         } else if(type=="vt") {
             float u,v; if(!(row>>u>>v)) return fail(); uvs.emplace_back(u,v);
         } else if(type=="f") {
@@ -65,13 +101,17 @@ bool loadObj(const std::string& text,MeshData& output,std::string& error) {
             if(face.size()<3) return fail();
             for(size_t i=1;i+1<face.size();++i) {
                 Ref tri[]={face[0],face[i],face[i+1]};
-                Vec3 normal=normalized(cross(positions[tri[1].p]-positions[tri[0].p],
-                                             positions[tri[2].p]-positions[tri[0].p]));
+                Vec3 areaNormal=cross(positions[tri[1].p]-positions[tri[0].p],
+                                      positions[tri[2].p]-positions[tri[0].p]);
+                Vec3 normal=normalized(areaNormal);
                 for(Ref r:tri) {
                     Vec3 p=positions[r.p], n=r.n<0?normal:normalized(normals[r.n]);
                     auto uv=r.t<0?std::pair<float,float>{0,0}:uvs[r.t];
                     mesh.indices.push_back(static_cast<uint32_t>(mesh.vertices.size()));
-                    Vec3 color=colors[r.p];
+                    Vec3 color=colored[r.p]?colors[r.p]:materialColor;
+                    int smoothIndex=(smooth && r.n<0)?r.p:-1;
+                    smoothRefs.push_back(smoothIndex);
+                    if(smoothIndex>=0) smoothNormals[smoothIndex]=smoothNormals[smoothIndex]+areaNormal;
                     mesh.vertices.push_back({{p.x,p.y,p.z},{n.x,n.y,n.z},{uv.first,uv.second},
                                              {color.x,color.y,color.z},joints[r.p]});
                 }
@@ -79,6 +119,10 @@ bool loadObj(const std::string& text,MeshData& output,std::string& error) {
         }
     }
     if(mesh.indices.empty()) { error="OBJ contains no faces"; return false; }
+    for(size_t i=0;i<mesh.vertices.size();++i) if(smoothRefs[i]>=0) {
+        Vec3 n=normalized(smoothNormals[smoothRefs[i]]);
+        mesh.vertices[i].n[0]=n.x; mesh.vertices[i].n[1]=n.y; mesh.vertices[i].n[2]=n.z;
+    }
     output=std::move(mesh); error.clear(); return true;
 }
 }

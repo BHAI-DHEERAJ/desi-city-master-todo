@@ -11,6 +11,7 @@ uniform vec3 uEye;
 uniform vec3 uLamp;
 uniform float uWorldUvScale;
 uniform float uRoughness;
+uniform float uEmission;
 out vec4 fragColor;
 float visibility(vec3 normal,vec3 light) {
     vec3 p=vShadow.xyz/vShadow.w*0.5+0.5;
@@ -39,6 +40,7 @@ void main() {
         uv*=uWorldUvScale;
     }
     vec3 color=texture(uTexture,uv).rgb*vTint*lighting;
+    color=mix(color,vTint,uEmission);
     vec3 view=normalize(uEye-vPosition);
     vec3 halfway=normalize(sun+view);
     float specular=pow(max(dot(n,halfway),0.0),mix(96.0,6.0,uRoughness));
