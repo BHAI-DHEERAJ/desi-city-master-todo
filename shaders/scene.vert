@@ -8,35 +8,41 @@ layout(location=7) in vec3 aTint;
 layout(location=8) in vec3 aColor;
 layout(location=9) in vec2 aMotion;
 layout(location=10) in float aJoint;
+layout(location=11) in float aWeight;
+layout(location=12) in vec2 aPose;
 uniform mat4 uViewProjection;
 uniform mat4 uLightProjection;
 out vec3 vPosition;
 out vec3 vNormal;
 out vec2 vUv;
 out vec3 vTint;
+out vec3 vPalette;
+out float vLocalY;
 out vec4 vShadow;
-float jointAngle() {
-    if(aJoint<0.5) return 0.0;
+void animate(inout vec3 p,inout vec3 n) {
     float signAngle=(aJoint<1.5 || aJoint>3.5)?1.0:-1.0;
-    return signAngle*sin(aMotion.x)*0.45*aMotion.y;
-}
-void main() {
-    float angle=jointAngle();
+    float amplitude=aPose.x==1.0?0.82:0.45;
+    float angle=signAngle*sin(aMotion.x)*amplitude*aMotion.y*aWeight;
+    if(aPose.x==2.0) angle=0.0;
+    if(aPose.x==3.0) {
+        float lift=sin(3.14159265*clamp(aPose.y/0.85,0.0,1.0));
+        angle=(aJoint<2.5?0.28:0.65)*lift*aWeight;
+    }
+    if(aJoint<0.5) angle=0.0;
     float pivot=aJoint<2.5?-0.03:0.23;
     float c=cos(angle),s=sin(angle),ratio=0.52/1.91;
-    vec3 position=aPosition;
-    float y=position.y-pivot,z=position.z*ratio;
-    position.y=c*y-s*z+pivot;
-    position.z=(s*y+c*z)/ratio;
-    vec3 normal=vec3(aNormal.x,c*aNormal.y-s*aNormal.z/ratio,
-                     ratio*s*aNormal.y+c*aNormal.z);
-    vec4 world=aModel*vec4(position,1.0);
+    float y=p.y-pivot,z=p.z*ratio;
+    p.y=c*y-s*z+pivot; p.z=(s*y+c*z)/ratio;
+    n=vec3(n.x,c*n.y-s*n.z/ratio,ratio*s*n.y+c*n.z);
+}
+void main() {
+    vec3 p=aPosition,n=aNormal;
+    animate(p,n);
+    vec4 world=aModel*vec4(p,1.0);
     mat3 m=mat3(aModel);
     vec3 scaleSquared=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
-    vNormal=normalize(m*(normal/scaleSquared));
-    vPosition=world.xyz;
-    vUv=aUv;
-    vTint=aTint*aColor;
-    vShadow=uLightProjection*world;
-    gl_Position=uViewProjection*world;
+    vNormal=normalize(m*(n/scaleSquared));
+    vPosition=world.xyz; vUv=aUv; vTint=aTint*aColor; vPalette=aTint;
+    vLocalY=aPosition.y+0.5;
+    vShadow=uLightProjection*world; gl_Position=uViewProjection*world;
 }

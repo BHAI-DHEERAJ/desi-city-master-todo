@@ -1,5 +1,7 @@
 #include "desi/renderer.hpp"
 #include "desi/model_catalog.hpp"
+#include "desi/crowd_catalog.hpp"
+#include "desi/traffic_catalog.hpp"
 #include "desi/navigation.hpp"
 #include <android/log.h>
 #include <algorithm>
@@ -130,12 +132,13 @@ bool Renderer::initialize(AAssetManager* assets) {
     glGenBuffers(1,&vertices_); glBindBuffer(GL_ARRAY_BUFFER,vertices_);
     glBufferData(GL_ARRAY_BUFFER,verts.size()*sizeof(Vertex),verts.data(),GL_STATIC_DRAW);
     auto vertexLayout=[]() {
-        for(unsigned i:{0u,1u,2u,8u,10u}) glEnableVertexAttribArray(i);
+        for(unsigned i:{0u,1u,2u,8u,10u,11u}) glEnableVertexAttribArray(i);
         glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,p)));
         glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,n)));
         glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,uv)));
         glVertexAttribPointer(8,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,color)));
         glVertexAttribPointer(10,1,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,joint)));
+        glVertexAttribPointer(11,1,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,jointWeight)));
     };
     vertexLayout();
     glGenBuffers(1,&indices_); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices_);
@@ -154,13 +157,26 @@ bool Renderer::initialize(AAssetManager* assets) {
         glEnableVertexAttribArray(9);
         glVertexAttribPointer(9,2,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(offsetof(Instance,phase)));
         glVertexAttribDivisor(9,1);
+        glEnableVertexAttribArray(12);
+        glVertexAttribPointer(12,2,GL_FLOAT,GL_FALSE,sizeof(Instance),reinterpret_cast<void*>(offsetof(Instance,pose)));
+        glVertexAttribDivisor(12,1);
     };
     instanceLayout();
     MeshData houseFittings; std::string fittingError;
     if(!readModel(assets,houseFittingsPath,houseFittings,fittingError)) {
         __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",houseFittingsPath,fittingError.c_str()); return false;
     }
-    for(unsigned i=1;i<meshCount;++i) {
+    auto uploadMesh=[&](GpuMesh& gpu,const MeshData& model) {
+        gpu.count=static_cast<GLsizei>(model.indices.size());
+        glGenVertexArrays(1,&gpu.vao); glBindVertexArray(gpu.vao);
+        glGenBuffers(1,&gpu.vertices); glBindBuffer(GL_ARRAY_BUFFER,gpu.vertices);
+        glBufferData(GL_ARRAY_BUFFER,model.vertices.size()*sizeof(Vertex),model.vertices.data(),GL_STATIC_DRAW);
+        vertexLayout();
+        glGenBuffers(1,&gpu.indices); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,gpu.indices);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,model.indices.size()*sizeof(uint32_t),model.indices.data(),GL_STATIC_DRAW);
+        instanceLayout();
+    };
+    for(unsigned i=1;i<static_cast<unsigned>(MeshKind::Crowd0);++i) {
         MeshData model; std::string error;
         if(!readModel(assets,modelPaths[i],model,error)) {
             __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",modelPaths[i],error.c_str()); return false;
@@ -171,14 +187,23 @@ bool Renderer::initialize(AAssetManager* assets) {
             glGenTextures(1,&modelTextures_[i]);
             if(!texture(assets,modelTextures[i],modelTextures_[i])) return false;
         }
-        auto& gpu=meshes_[i]; gpu.count=static_cast<GLsizei>(model.indices.size());
-        glGenVertexArrays(1,&gpu.vao); glBindVertexArray(gpu.vao);
-        glGenBuffers(1,&gpu.vertices); glBindBuffer(GL_ARRAY_BUFFER,gpu.vertices);
-        glBufferData(GL_ARRAY_BUFFER,model.vertices.size()*sizeof(Vertex),model.vertices.data(),GL_STATIC_DRAW);
-        vertexLayout();
-        glGenBuffers(1,&gpu.indices); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,gpu.indices);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER,model.indices.size()*sizeof(uint32_t),model.indices.data(),GL_STATIC_DRAW);
-        instanceLayout();
+        uploadMesh(meshes_[i],model);
+    }
+    for(unsigned c=0;c<crowdNames.size();++c) {
+        unsigned i=static_cast<unsigned>(MeshKind::Crowd0)+c;
+        std::string base=std::string("models/crowd/")+crowdNames[c]+"/";
+        for(bool low:{false,true}) {
+            auto bytes=readAsset(assets,(base+(low?"far.bin":"near.bin")).c_str());
+            MeshData model; std::string error;
+            if(!loadCrowdMesh(std::string(bytes.begin(),bytes.end()),model,error)) {
+                __android_log_print(ANDROID_LOG_ERROR,tag,"%s: %s",base.c_str(),error.c_str()); return false;
+            }
+            uploadMesh(low?crowdLod_[c]:meshes_[i],model);
+        }
+        glGenTextures(1,&modelTextures_[i]);
+        if(!texture(assets,(base+"color.ppm").c_str(),modelTextures_[i])) return false;
+        glGenTextures(1,&crowdNormals_[c]);
+        if(!texture(assets,(base+"normal.ppm").c_str(),crowdNormals_[c])) return false;
     }
     glGenFramebuffers(1,&shadowFbo_); glGenTextures(1,&shadowDepth_);
     glBindTexture(GL_TEXTURE_2D,shadowDepth_);
@@ -204,18 +229,23 @@ void Renderer::shutdown() {
     glDeleteBuffers(1,&vertices_); glDeleteBuffers(1,&indices_); glDeleteBuffers(1,&instances_);
     glDeleteBuffers(1,&uiBuffer_); glDeleteTextures(static_cast<GLsizei>(textures_.size()),textures_.data());
     glDeleteTextures(static_cast<GLsizei>(modelTextures_.size()),modelTextures_.data());
+    glDeleteTextures(static_cast<GLsizei>(crowdNormals_.size()),crowdNormals_.data());
     glDeleteTextures(1,&shadowDepth_); glDeleteFramebuffers(1,&shadowFbo_);
     for(auto& gpu:meshes_) {
         glDeleteVertexArrays(1,&gpu.vao); glDeleteBuffers(1,&gpu.vertices); glDeleteBuffers(1,&gpu.indices);
     }
+    for(auto& gpu:crowdLod_) {
+        glDeleteVertexArrays(1,&gpu.vao); glDeleteBuffers(1,&gpu.vertices); glDeleteBuffers(1,&gpu.indices);
+    }
     *this=Renderer{};
 }
-void Renderer::uploadAndDraw(const std::vector<Instance>& list,MeshKind mesh) {
+void Renderer::uploadAndDraw(const std::vector<Instance>& list,MeshKind mesh,bool low) {
     if(list.empty()) return;
     unsigned index=static_cast<unsigned>(mesh); bool model=index!=0;
-    glBindVertexArray(model?meshes_[index].vao:vao_); glBindBuffer(GL_ARRAY_BUFFER,instances_);
+    const GpuMesh& gpu=low?crowdLod_[index-static_cast<unsigned>(MeshKind::Crowd0)]:meshes_[index];
+    glBindVertexArray(model?gpu.vao:vao_); glBindBuffer(GL_ARRAY_BUFFER,instances_);
     glBufferData(GL_ARRAY_BUFFER,list.size()*sizeof(Instance),list.data(),GL_STREAM_DRAW);
-    glDrawElementsInstanced(GL_TRIANGLES,model?meshes_[index].count:indexCount_,model?GL_UNSIGNED_INT:GL_UNSIGNED_SHORT,
+    glDrawElementsInstanced(GL_TRIANGLES,model?gpu.count:indexCount_,model?GL_UNSIGNED_INT:GL_UNSIGNED_SHORT,
                             nullptr,static_cast<GLsizei>(list.size()));
 }
 void Renderer::draw(const World& world,const Frame& f) {
@@ -227,13 +257,24 @@ void Renderer::draw(const World& world,const Frame& f) {
     Frustum frustum(vp);
     for(auto& group:batches_) for(auto& batch:group) batch.clear();
     for(auto& group:casters_) group.clear();
+    for(auto& batch:lodBatches_) batch.clear();
+    for(auto& batch:lodCasters_) batch.clear();
     auto submit=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool cast,float yaw=0,
-                    MeshKind mesh=MeshKind::Box,float phase=0,float walking=0) {
-        Instance item{transform(p,size,yaw),tint,phase,walking};
+                    MeshKind mesh=MeshKind::Box,float phase=0,float walking=0,
+                    Pose pose=Pose::Walk,float poseTime=0) {
+        Instance item{transform(p,size,yaw),tint,phase,walking,static_cast<float>(pose),poseTime};
         float radius=std::sqrt(dot(size,size))*0.5f;
         unsigned index=static_cast<unsigned>(mesh);
-        if(frustum.sphere(p,radius)) batches_[index][static_cast<unsigned>(mat)].push_back(item);
-        if(cast && dot(p-focus,p-focus)<55*55) casters_[index].push_back(item);
+        bool low=isCrowd(mesh) && dot(p-focus,p-focus)>14*14;
+        unsigned c=low?index-static_cast<unsigned>(MeshKind::Crowd0):0;
+        if(frustum.sphere(p,radius+1.0f)) {
+            if(low) lodBatches_[c].push_back(item);
+            else batches_[index][static_cast<unsigned>(mat)].push_back(item);
+        }
+        if(cast && dot(p-focus,p-focus)<55*55) {
+            if(low) lodCasters_[c].push_back(item);
+            else casters_[index].push_back(item);
+        }
     };
     auto submitVehicle=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool cast,float yaw,MeshKind kind) {
         const Vec3 sizes[]={{2.183f,1.921f,4.2f},{1.631f,1.887f,4.2f},{1.975f,1.009f,4.2f},
@@ -253,10 +294,21 @@ void Renderer::draw(const World& world,const Frame& f) {
         else submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
     }
     for(const Box& b:world.actors(f.time))
-        submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking);
+        submit(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh,b.phase,b.walking,b.pose,b.poseTime);
+    for(const Box& b:world.traffic(f.time)) {
+        submitVehicle(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh);
+        if(b.policeVehicle) {
+            Vec3 right={std::cos(b.yaw),0,-std::sin(b.yaw)};
+            for(int side:{-1,1}) {
+                Vec3 p={b.center.x,1.99f,b.center.z}; p=p+right*(side*0.23f);
+                Vec3 light=side<0?Vec3{0.95f,0.12f,0.10f}:Vec3{0.12f,0.40f,1.0f};
+                submit(p,{0.43f,0.17f,0.32f},light,Material::Emissive,false,b.yaw);
+            }
+        }
+    }
     if(!f.driving)
         submit(f.player+Vec3{0,0.955f,0},{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,
-               true,-f.yaw,MeshKind::Player,f.walkPhase,f.walking);
+               true,-f.yaw,MeshKind::Player,f.walkPhase,f.walking,f.pose,f.poseTime);
     submitVehicle(f.vehicle+Vec3{0,0.74f,0},{2.15f,1.48f,4.0f},{1,1,1},Material::Solid,
              true,-f.vehicleHeading,MeshKind::CarF);
     glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
@@ -264,6 +316,7 @@ void Renderer::draw(const World& world,const Frame& f) {
     glClear(GL_DEPTH_BUFFER_BIT); glUseProgram(shadow_);
     matrix(shadow_,"uLightProjection",light);
     for(unsigned m=0;m<meshCount;++m) uploadAndDraw(casters_[m],static_cast<MeshKind>(m));
+    for(unsigned c=0;c<crowdCount;++c) uploadAndDraw(lodCasters_[c],crowdKind(c),true);
     glBindFramebuffer(GL_FRAMEBUFFER,0); glViewport(0,0,f.width,f.height);
     glClearColor(0.66f,0.77f,0.83f,1); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glUseProgram(sky_); glBindVertexArray(vao_);
@@ -281,6 +334,7 @@ void Renderer::draw(const World& world,const Frame& f) {
     glUniform3f(glGetUniformLocation(scene_,"uLamp"),lamp.x,lamp.y,lamp.z);
     glUniform1i(glGetUniformLocation(scene_,"uTexture"),0);
     glUniform1i(glGetUniformLocation(scene_,"uShadow"),1);
+    glUniform1i(glGetUniformLocation(scene_,"uNormal"),2);
     glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D,shadowDepth_);
     glActiveTexture(GL_TEXTURE0);
     for(unsigned i=0;i<materialCount;++i) {
@@ -289,12 +343,22 @@ void Renderer::draw(const World& world,const Frame& f) {
         glUniform1f(glGetUniformLocation(scene_,"uEmission"),i==static_cast<unsigned>(Material::Emissive)?1.0f:0.0f);
         glBindTexture(GL_TEXTURE_2D,textures_[i]);
         for(unsigned m=0;m<meshCount;++m) {
-            if(batches_[m][i].empty()) continue;
+            bool crowd=isCrowd(static_cast<MeshKind>(m));
+            unsigned c=crowd?m-static_cast<unsigned>(MeshKind::Crowd0):0;
+            bool low=crowd && i==static_cast<unsigned>(Material::Solid) && !lodBatches_[c].empty();
+            if(batches_[m][i].empty() && !low) continue;
             glBindTexture(GL_TEXTURE_2D,modelTextures_[m]?modelTextures_[m]:textures_[i]);
+            glUniform1f(glGetUniformLocation(scene_,"uCrowd"),crowd?1.0f:0.0f);
+            glUniform1f(glGetUniformLocation(scene_,"uPaint"),isTrafficModel(static_cast<MeshKind>(m))?1.0f:0.0f);
+            if(crowd) {
+                glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D,crowdNormals_[c]);
+                glActiveTexture(GL_TEXTURE0);
+            }
             bool car=m>=static_cast<unsigned>(MeshKind::CarA) && m<=static_cast<unsigned>(MeshKind::CarF);
             float roughness=car?0.28f:(i==static_cast<unsigned>(Material::Glass)?0.24f:0.78f);
             glUniform1f(glGetUniformLocation(scene_,"uRoughness"),roughness);
             uploadAndDraw(batches_[m][i],static_cast<MeshKind>(m));
+            if(low) uploadAndDraw(lodBatches_[c],static_cast<MeshKind>(m),true);
         }
     }
     drawUi(f);
@@ -325,11 +389,18 @@ void Renderer::uiText(const char* text,float x,float y,float scale,Vec3 color) {
         {17,17,17,17,17,10,4},{17,17,17,21,21,27,17},{17,17,10,4,10,17,17},
         {17,17,10,4,4,4,4},{31,1,2,4,8,16,31}
     };
+    static constexpr unsigned char digits[10][7]={
+        {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},
+        {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
+        {14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,1,14}
+    };
     std::vector<float> points;
     for(const char* c=text;*c;++c,x+=6*scale) {
-        if(*c<'A' || *c>'Z') continue;
+        const unsigned char* glyph=(*c>='A' && *c<='Z')?glyphs[*c-'A']:
+                                   ((*c>='0' && *c<='9')?digits[*c-'0']:nullptr);
+        if(!glyph) continue;
         for(int row=0;row<7;++row) for(int col=0;col<5;++col) {
-            if(!(glyphs[*c-'A'][row] & (1<<(4-col)))) continue;
+            if(!(glyph[row] & (1<<(4-col)))) continue;
             float l=x+col*scale,t=y+row*scale,r=l+scale,b=t+scale;
             points.insert(points.end(),{l,t,r,t,l,b,l,b,r,t,r,b});
         }
@@ -357,6 +428,32 @@ void Renderer::drawUi(const Frame& f) {
             uiText(label,b.x+(b.w-(n*6-1)*s)/2,b.y+(b.h-7*s)/2,s,{0.94f,0.98f,1});
         }
     } else {
+        if(!f.driving) {
+            for(int i=0;i<3;++i) {
+                if(i==2 && !f.canTalk) continue;
+                auto b=movementButton(i,f.width,f.height);
+                uiShape({b.x,b.y,b.x+b.w,b.y,b.x,b.y+b.h,b.x+b.w,b.y+b.h},GL_TRIANGLE_STRIP,
+                        i==0 && f.sprinting?Vec3{0.12f,0.48f,0.34f}:Vec3{0.08f,0.18f,0.23f},0.85f);
+                const char* label=i==0?"RUN":(i==1?"JUMP":"TALK");
+                float s=std::min(b.w/28,b.h/11), n=static_cast<float>(std::strlen(label));
+                uiText(label,b.x+(b.w-(n*6-1)*s)/2,b.y+(b.h-7*s)/2,s,{1,1,1});
+            }
+            float x=f.width*0.025f,y=f.height*0.14f,w=f.width*0.20f,h=std::max(2.0f,f.height*0.009f);
+            uiShape({x,y,x+w,y,x,y+h,x+w,y+h},GL_TRIANGLE_STRIP,{0.05f,0.08f,0.10f},0.9f);
+            uiShape({x,y,x+w*f.stamina/100,y,x,y+h,x+w*f.stamina/100,y+h},
+                    GL_TRIANGLE_STRIP,{0.32f,0.87f,0.57f},1);
+        }
+        if(f.citations>0) {
+            std::string label="CITATIONS "+std::to_string(f.citations);
+            float s=std::min(f.width/230.0f,f.height/110.0f);
+            uiText(label.c_str(),f.width*0.43f,f.height*0.045f,s,{1,0.86f,0.53f});
+        }
+        if(!f.dialogue.empty()) {
+            float x=f.width*0.24f,y=f.height*0.76f,w=f.width*0.52f,h=f.height*0.10f;
+            uiShape({x,y,x+w,y,x,y+h,x+w,y+h},GL_TRIANGLE_STRIP,{0.04f,0.10f,0.14f},0.92f);
+            float s=std::min(w/(f.dialogue.size()*7.0f),h/11);
+            uiText(f.dialogue.c_str(),x+(w-(f.dialogue.size()*6-1)*s)/2,y+(h-7*s)/2,s,{1,1,1});
+        }
         uiCircle(c.stickX,c.stickY,c.radius,{0.85f,0.94f,1},0.27f);
         uiCircle(c.stickX,c.stickY,c.radius*0.93f,{0.08f,0.15f,0.20f},0.35f);
         uiCircle(c.stickX+f.stickX*c.radius*0.63f,c.stickY+f.stickY*c.radius*0.63f,

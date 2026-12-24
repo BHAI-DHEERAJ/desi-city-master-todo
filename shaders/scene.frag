@@ -4,14 +4,19 @@ in vec3 vPosition;
 in vec3 vNormal;
 in vec2 vUv;
 in vec3 vTint;
+in vec3 vPalette;
+in float vLocalY;
 in vec4 vShadow;
 uniform sampler2D uTexture;
 uniform sampler2D uShadow;
+uniform sampler2D uNormal;
 uniform vec3 uEye;
 uniform vec3 uLamp;
 uniform float uWorldUvScale;
 uniform float uRoughness;
 uniform float uEmission;
+uniform float uCrowd;
+uniform float uPaint;
 out vec4 fragColor;
 float visibility(vec3 normal,vec3 light) {
     vec3 p=vShadow.xyz/vShadow.w*0.5+0.5;
@@ -25,6 +30,18 @@ float visibility(vec3 normal,vec3 light) {
 }
 void main() {
     vec3 n=normalize(vNormal);
+    if(uCrowd>0.5) {
+        vec3 q1=dFdx(vPosition), q2=dFdy(vPosition);
+        vec2 st1=dFdx(vUv), st2=dFdy(vUv);
+        float det=st1.x*st2.y-st1.y*st2.x;
+        if(abs(det)>0.00000001) {
+            vec3 t=normalize((q1*st2.y-q2*st1.y)*sign(det));
+            vec3 b=normalize((-q1*st2.x+q2*st1.x)*sign(det));
+            vec3 bump=texture(uNormal,vUv).xyz*2.0-1.0;
+            bump.xy*=0.45;
+            n=normalize(t*bump.x+b*bump.y+n*bump.z);
+        }
+    }
     vec3 sun=normalize(vec3(0.45,0.85,0.30));
     float diffuse=max(dot(n,sun),0.0);
     vec3 delta=uLamp-vPosition;
@@ -39,7 +56,22 @@ void main() {
         uv=(a.y>=a.x && a.y>=a.z)?vPosition.xz:((a.x>=a.z)?vPosition.zy:vPosition.xy);
         uv*=uWorldUvScale;
     }
-    vec3 color=texture(uTexture,uv).rgb*vTint*lighting;
+    vec3 base=texture(uTexture,uv).rgb;
+    if(uCrowd>0.5) {
+        float skin=smoothstep(0.015,0.09,base.r-base.g) *
+                   smoothstep(0.005,0.07,base.g-base.b);
+        float cloth=smoothstep(0.10,0.18,vLocalY)*(1.0-smoothstep(0.69,0.79,vLocalY))*(1.0-skin);
+        float changed=step(0.02,length(vPalette-vec3(1.0)));
+        float luminance=dot(base,vec3(0.299,0.587,0.114));
+        base=mix(base,luminance*vPalette*1.30,cloth*changed*0.78);
+    } else if(uPaint>0.5) {
+        vec3 original=base*vTint/max(vPalette,vec3(0.001));
+        float luma=dot(original,vec3(0.299,0.587,0.114));
+        float changed=step(0.02,length(vPalette-vec3(1.0)));
+        float paint=smoothstep(0.08,0.32,luma)*changed;
+        base=mix(original,luma*vPalette*1.40,paint*0.86);
+    } else base*=vTint;
+    vec3 color=base*lighting;
     color=mix(color,vTint,uEmission);
     vec3 view=normalize(uEye-vPosition);
     vec3 halfway=normalize(sun+view);

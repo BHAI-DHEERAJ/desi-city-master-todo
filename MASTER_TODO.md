@@ -17,7 +17,7 @@
 - [x] Add streamed prototype cells, collision, third-person camera and touch controls.
 - [x] Add pause/resume and host tests.
 - [ ] Verify rendering, lifecycle and controls on an Android phone.
-- [ ] Add lower-detail NPC meshes for distant characters.
+- [x] Add reduced NPC meshes and distance-based detail selection.
 - [ ] Add compressed assets, asynchronous loading and profiling.
 
 ## Phase 2 — City district
@@ -35,6 +35,7 @@
 ## Phase 3 — Player
 
 - [x] Add an original 3D player and animated NPC variants.
+- [x] Add sprinting, stamina, jumping and local stamina persistence.
 - [ ] Add character animation, customization, inventory and progression.
 - [ ] Add health, stamina, hunger, thirst and persistence.
 
@@ -43,10 +44,14 @@
 - [x] Add one drivable car with entry, exit, steering, collision and local persistence.
 - [x] Add a hand-authored motorcycle as a parked scenery asset.
 - [ ] Implement vehicle physics, entry, driving, damage and ownership.
-- [ ] Add traffic, garages and vehicle shops.
+- [x] Add moving Mumbai traffic with multiple vehicle bodies and paint choices.
+- [ ] Add garages and vehicle shops.
 
 ## Phase 5 — Population
 
+- [x] Add 24 textured NPC models, clothing palettes, idle, walking and running motion.
+- [x] Add basic role-based conversations and walking police patrols.
+- [x] Add lightweight road traffic and police vehicles.
 - [ ] Add modular NPCs, navigation, schedules and conversations.
 - [ ] Add traffic and population simulation levels.
 
@@ -56,6 +61,7 @@
 
 ## Phase 7 — Economy and jobs
 
+- [x] Add a persistent credit balance and traffic citations.
 - [ ] Add wallet, banking, purchases, jobs and property ownership.
 
 ## Phase 8 — Phone and navigation
@@ -65,6 +71,7 @@
 
 ## Phase 9 — Police and interactions
 
+- [x] Add unarmed patrols and proximity-based speeding citations.
 - [ ] Design and test the fictional police response and consequences.
 
 ## Phase 10 — Missions and encounters

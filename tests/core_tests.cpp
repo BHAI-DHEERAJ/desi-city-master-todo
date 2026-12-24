@@ -3,6 +3,8 @@
 #include "desi/model_catalog.hpp"
 #include "desi/game.hpp"
 #include "desi/navigation.hpp"
+#include "desi/crowd_catalog.hpp"
+#include "desi/traffic_catalog.hpp"
 #include <cmath>
 #include <iostream>
 #include <cstdlib>
@@ -57,6 +59,25 @@ int main() {
         }
     }
     checkModel(houseFittingsPath,false);
+    for(const char* name:crowdNames) {
+        std::string base=std::string(DESI_SOURCE_DIR)+"/models/crowd/"+name+"/";
+        size_t counts[2]={};
+        for(int i=0;i<2;++i) {
+            std::ifstream input(base+(i?"far.bin":"near.bin"),std::ios::binary);
+            check(input.good(),"missing crowd mesh");
+            std::string bytes((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+            check(loadCrowdMesh(bytes,mesh,error),"invalid crowd mesh");
+            counts[i]=mesh.indices.size();
+        }
+        check(counts[1]<counts[0]/2,"crowd LOD not reduced");
+        for(const char* tex:{"color.ppm","normal.ppm"}) {
+            std::ifstream input(base+tex,std::ios::binary);
+            check(input.good(),"missing crowd texture");
+        }
+    }
+    check(!loadCrowdMesh("DNC1",mesh,error),"truncated crowd mesh accepted");
+    check(crowdNames.size()*crowdPalettes.size()>=70 && trafficModels.size()*trafficPaints.size()>=70,
+          "appearance catalog size");
     w.update({0,0,0});
     check(w.districtAt(3,0)==District::River && w.districtAt(4,0)==District::Park,"districts");
     check(w.actors(1).size()==50,"population");
@@ -78,6 +99,29 @@ int main() {
     check(cityFile.good(),"missing city features");
     std::string city((std::istreambuf_iterator<char>(cityFile)),std::istreambuf_iterator<char>());
     check(mapped.loadCity(city,error),"city feature parse");
+    std::ifstream trafficFile(std::string(DESI_SOURCE_DIR)+"/maps/osm/mumbai_worli/traffic.routes");
+    check(trafficFile.good(),"missing traffic routes");
+    std::string routes((std::istreambuf_iterator<char>(trafficFile)),std::istreambuf_iterator<char>());
+    check(mapped.loadTraffic(routes,error),"traffic route parse");
+    check(!mapped.loadTraffic("DESI_TRAFFIC 1 route 1 5 2 0",error),"invalid traffic accepted");
+    mapped.update({8,0,8});
+    bool movingTraffic=false;
+    for(int t=0;t<30;++t) {
+        auto cars=mapped.traffic(static_cast<float>(t));
+        if(!cars.empty()) movingTraffic=true;
+    }
+    check(movingTraffic,"no traffic near Mumbai spawn");
+    bool policeFound=false;
+    for(int x=-2;x<=2 && !policeFound;++x) for(int z=-2;z<=2 && !policeFound;++z) {
+        mapped.update({x*32.0f,0,z*32.0f});
+        for(const Box& actor:mapped.actors(1)) if(actor.mesh==crowdKind(policeCrowd)) {
+            check(mapped.nearPolice(actor.center,1,1),"police proximity");
+            Game speaker; speaker.player=actor.center; speaker.clock=1;
+            check(speaker.talk(mapped) && !speaker.dialogue.empty(),"police conversation");
+            policeFound=true; break;
+        }
+    }
+    check(policeFound,"no police patrols");
     check(!mapped.loadCity("DESI_CITY 1 bounds 0 0 1 1 road 0",error),"invalid city rejected");
     check(mapped.districtAt(56,-14)==District::Desert && mapped.districtAt(88,-14)==District::Forest &&
           mapped.districtAt(120,-14)==District::NeonCity && mapped.districtAt(152,-14)==District::Village &&
@@ -99,5 +143,15 @@ int main() {
           std::abs(restored.vehicle.position.x-game.vehicle.position.x)<0.001f,"save round trip");
     check(!restored.restore("DESI1 0 0"),"truncated save rejected");
     game.vehicle.speed=0; check(game.interact(drivingWorld) && !game.driving,"vehicle exit");
+    Game runner; runner.toggleSprint();
+    for(int i=0;i<20;++i) runner.update(drivingWorld,0.05f,0,-1,0);
+    check(runner.pose==Pose::Run && runner.stamina<90,"sprint and stamina");
+    check(runner.jump(),"jump start");
+    runner.update(drivingWorld,0.05f,0,0,0);
+    check(runner.player.y>0.07f && runner.pose==Pose::Jump,"jump motion");
+    for(int i=0;i<45;++i) runner.update(drivingWorld,0.05f,0,0,0);
+    check(std::abs(runner.player.y-0.07f)<0.001f && runner.stamina>90,"landing and recovery");
+    Game saved; check(saved.restore(runner.serialize()) && saved.stamina==runner.stamina &&
+                      saved.credits==runner.credits,"progress persistence");
     std::cout<<"Core tests passed\n";
 }

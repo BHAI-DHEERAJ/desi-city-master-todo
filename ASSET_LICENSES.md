@@ -29,3 +29,32 @@ Mumbai map data © OpenStreetMap contributors. The source extract and derived fe
 Textures in `textures/` are created by `tools/generate_textures.py`. The houses, trees, dunes and other project meshes are editable OBJ/MTL files. The supplied `docs/concept-art/desi-city-vision.png` is retained as a visual reference. Its ownership and reuse rights have not been independently verified. It is excluded from the APK.
 
 No general repository license has been specified.
+
+## Crowd models
+
+The 24 human source models in `models/crowd/` are published by Mint under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each source folder records the download URL and SHA-256. The runtime copies are converted to DNC1 meshes and PPM textures, with reduced meshes for distant characters.
+
+- [afghan man in perahan tunban](https://mint.gg/free-3d-models/afghan-man-in-perahan-tunban)
+- [arab man in thobe](https://mint.gg/free-3d-models/arab-man-in-thobe)
+- [arab woman in abaya](https://mint.gg/free-3d-models/arab-woman-in-abaya)
+- [businesswoman character](https://mint.gg/free-3d-models/businesswoman-character)
+- [chinese man in casual clothes](https://mint.gg/free-3d-models/chinese-man-in-casual-clothes)
+- [chinese woman in casual clothes](https://mint.gg/free-3d-models/chinese-woman-in-casual-clothes)
+- [construction worker character](https://mint.gg/free-3d-models/construction-worker-character)
+- [man in black suit](https://mint.gg/free-3d-models/man-in-black-suit)
+- [man in business suit](https://mint.gg/free-3d-models/man-in-business-suit)
+- [man in casual clothes](https://mint.gg/free-3d-models/man-in-casual-clothes)
+- [man in winter coat](https://mint.gg/free-3d-models/man-in-winter-coat)
+- [office worker character](https://mint.gg/free-3d-models/office-worker-character)
+- [police officer character](https://mint.gg/free-3d-models/police-officer-character)
+- [realistic female character](https://mint.gg/free-3d-models/realistic-female-character)
+- [realistic guy](https://mint.gg/free-3d-models/realistic-guy)
+- [realistic human](https://mint.gg/free-3d-models/realistic-human)
+- [realistic male character](https://mint.gg/free-3d-models/realistic-male-character)
+- [realistic man](https://mint.gg/free-3d-models/realistic-man)
+- [realistic old man](https://mint.gg/free-3d-models/realistic-old-man)
+- [realistic person](https://mint.gg/free-3d-models/realistic-person)
+- [realistic woman](https://mint.gg/free-3d-models/realistic-woman)
+- [realistic young man](https://mint.gg/free-3d-models/realistic-young-man)
+- [walking pedestrian man](https://mint.gg/free-3d-models/walking-pedestrian-man)
+- [woman in casual clothes](https://mint.gg/free-3d-models/woman-in-casual-clothes)

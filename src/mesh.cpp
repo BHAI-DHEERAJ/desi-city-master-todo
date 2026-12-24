@@ -2,8 +2,38 @@
 #include <sstream>
 #include <limits>
 #include <map>
+#include <cstring>
+#include <cmath>
 
 namespace desi {
+bool loadCrowdMesh(const std::string& bytes,MeshData& output,std::string& error) {
+    static_assert(sizeof(MeshVertex)==52,"Packed mesh layout must match DNC1");
+    auto fail=[&]() { error="Invalid DNC1 crowd mesh"; return false; };
+    if(bytes.size()<12 || bytes.compare(0,4,"DNC1")!=0) return fail();
+    auto u32=[&](size_t at) {
+        const auto* p=reinterpret_cast<const unsigned char*>(bytes.data()+at);
+        return uint32_t(p[0]) | uint32_t(p[1])<<8 | uint32_t(p[2])<<16 | uint32_t(p[3])<<24;
+    };
+    uint32_t nv=u32(4),ni=u32(8);
+    if(!nv || !ni || nv>1000000 || ni>6000000 || ni%3 ||
+       bytes.size()!=12+size_t(nv)*sizeof(MeshVertex)+size_t(ni)*4) return fail();
+    MeshData mesh; mesh.vertices.resize(nv); mesh.indices.resize(ni);
+    std::memcpy(mesh.vertices.data(),bytes.data()+12,size_t(nv)*sizeof(MeshVertex));
+    for(const auto& v:mesh.vertices) {
+        for(float x:v.p) if(!std::isfinite(x)) return fail();
+        for(float x:v.n) if(!std::isfinite(x)) return fail();
+        for(float x:v.uv) if(!std::isfinite(x)) return fail();
+        for(float x:v.color) if(!std::isfinite(x)) return fail();
+        if(!std::isfinite(v.joint) || v.joint<0 || v.joint>4 ||
+           !std::isfinite(v.jointWeight) || v.jointWeight<0 || v.jointWeight>1.0001f) return fail();
+    }
+    for(uint32_t i=0;i<ni;++i) {
+        uint32_t index=u32(12+size_t(nv)*sizeof(MeshVertex)+size_t(i)*4);
+        if(index>=nv) return fail();
+        mesh.indices[i]=index;
+    }
+    output=std::move(mesh); error.clear(); return true;
+}
 namespace {
 struct Ref { int p=0,t=0,n=0; };
 bool number(const std::string& s,int& out) {

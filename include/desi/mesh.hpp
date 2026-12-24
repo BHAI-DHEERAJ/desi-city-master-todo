@@ -9,6 +9,7 @@ struct MeshVertex {
     float p[3], n[3], uv[2];
     float color[3]={1,1,1};
     float joint=0;
+    float jointWeight=1;
 };
 struct MeshData {
     std::vector<MeshVertex> vertices;
@@ -18,4 +19,5 @@ struct MeshData {
 // are calculated per triangle and missing texture coordinates default to zero.
 bool loadObj(const std::string& text, MeshData& output, std::string& error,
              const std::string& materials={});
+bool loadCrowdMesh(const std::string& bytes,MeshData& output,std::string& error);
 }

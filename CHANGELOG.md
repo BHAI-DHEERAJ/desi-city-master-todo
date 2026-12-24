@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added 24 CC0 textured human meshes, clothing palettes, normal maps and distant detail levels.
+- Added walking, running, sprinting, jumping, role-based conversations and stamina.
+- Added moving road traffic, paint variations, police patrols and speeding citations.
+- Corrected texture orientation in the GLB conversion pipeline.
 - Added a streamed Mumbai waterfront extract with roads, buildings, parks, water and bridge segments.
 - Added separate desert, forest, cyber city, village and military base phases with region travel.
 - Imported licensed character and vehicle models, including a reduced BMW as the starter car.

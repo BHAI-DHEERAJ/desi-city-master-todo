@@ -1,4 +1,6 @@
 #include "desi/world.hpp"
+#include "desi/crowd_catalog.hpp"
+#include "desi/traffic_catalog.hpp"
 #include <cstdint>
 #include <sstream>
 
@@ -106,6 +108,38 @@ bool World::loadCity(const std::string& text,std::string& error) {
     if(!in.eof() || features.empty()) return fail();
     cityMinX_=x0; cityMinZ_=z0; cityMaxX_=x1; cityMaxZ_=z1;
     cityFeatures_=std::move(features); waterCells_=std::move(water); chunks_.clear(); error.clear(); return true;
+}
+bool World::loadTraffic(const std::string& text,std::string& error) {
+    auto fail=[&]() { error="Invalid traffic routes"; return false; };
+    std::istringstream in(text); std::string key; int version;
+    if(!(in>>key>>version) || key!="DESI_TRAFFIC" || version!=1) return fail();
+    std::vector<TrafficRoute> routes;
+    std::map<std::pair<int,int>,std::set<size_t>> cells;
+    while(in>>key) {
+        TrafficRoute route; size_t count;
+        if(key!="route" || !(in>>route.id>>route.width>>count) || count<2 || count>10000 ||
+           !std::isfinite(route.width) || route.width<2 || route.width>32 || routes.size()>10000) return fail();
+        for(size_t i=0;i<count;++i) {
+            float x,z;
+            if(!(in>>x>>z) || !std::isfinite(x) || !std::isfinite(z) || std::abs(x)>100000 || std::abs(z)>100000)
+                return fail();
+            Vec3 p={x,0,z};
+            if(route.points.empty()) { route.points.push_back(p); route.distance.push_back(0); continue; }
+            Vec3 d=p-route.points.back(); float len=std::sqrt(dot(d,d));
+            if(len<0.01f) continue;
+            float total=route.distance.back()+len;
+            int steps=std::max(1,static_cast<int>(std::ceil(len/16)));
+            for(int j=0;j<=steps;++j) {
+                Vec3 q=route.points.back()+d*(static_cast<float>(j)/steps);
+                cells[{chunkIndex(q.x),chunkIndex(q.z)}].insert(routes.size());
+            }
+            route.points.push_back(p); route.distance.push_back(total);
+        }
+        if(route.points.size()<2 || route.distance.back()<1) return fail();
+        routes.push_back(std::move(route));
+    }
+    if(!in.eof() || routes.empty()) return fail();
+    routes_=std::move(routes); routeCells_=std::move(cells); error.clear(); return true;
 }
 Chunk World::generate(int x,int z) const {
     Chunk c; c.district=districtAt(x,z); float ox=x*chunkSize, oz=z*chunkSize;
@@ -311,6 +345,23 @@ Vec3 World::move(Vec3 p,Vec3 delta,float r) const {
 }
 std::vector<Box> World::actors(float seconds) const {
     std::vector<Box> result; result.reserve(chunks_.size()*2);
+    auto person=[&](Vec3 p,float yaw,uint32_t seed,float phase,float movement,bool base) {
+        unsigned index=seed%crowdNames.size();
+        bool police=!base && seed%9==0;
+        if(police) index=policeCrowd;
+        else if(index==policeCrowd) index=(index+1)%crowdNames.size();
+        float scale=0.92f+static_cast<float>((seed>>8)%13)*0.012f;
+        Vec3 tint=crowdPalettes[(seed>>12)%crowdPalettes.size()];
+        if(police) tint=crowdPalettes[0];
+        MeshKind kind=base?MeshKind::NpcA:crowdKind(index);
+        if(base) tint={0.63f,0.68f,0.46f};
+        Pose pose=(!police && !base && seed%7==0)?Pose::Idle:
+                  ((!police && seed%11==0)?Pose::Run:Pose::Walk);
+        if(pose==Pose::Run) phase*=1.5f;
+        if(pose==Pose::Idle) movement=0;
+        result.push_back({p,{0.94f*scale,1.91f*scale,0.52f*scale},tint,
+                          Material::Solid,true,kind,yaw,phase,movement,pose,0});
+    };
     for(const auto& entry:chunks_) {
         int x=entry.first.first,z=entry.first.second; uint32_t h=hashCell(x,z);
         float ox=x*chunkSize,oz=z*chunkSize;
@@ -320,14 +371,14 @@ std::vector<Box> World::actors(float seconds) const {
             int count=0;
             for(const auto& f:found->second) {
                 if(f.kind!=CityFeature::Kind::Road || f.depth<4 || count>=2) continue;
-                float t=seconds*0.13f+static_cast<float>(h%100)*0.06f+count*2;
+                uint32_t seed=h+count*937u;
+                bool still=seed%7==0 && seed%9!=0;
+                float t=(still?0:seconds)*(seed%11==0?0.34f:0.13f)+static_cast<float>(h%100)*0.06f+count*2;
                 float side=f.width/2+0.65f, along=std::sin(t)*f.depth*0.35f;
                 float co=std::cos(f.yaw),si=std::sin(f.yaw);
                 Vec3 p={f.x+co*side+si*along,1.05f,f.z-si*side+co*along};
                 if(blocked(p.x,p.z,0.32f)) continue;
-                MeshKind kind=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcA)+(h+count)%3);
-                result.push_back({p,{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,true,kind,
-                                  f.yaw+(std::cos(t)>0?0:pi),seconds*8+t,std::abs(std::cos(t))});
+                person(p,f.yaw+(std::cos(t)>0?pi:0),seed,seconds*8+t,std::abs(std::cos(t)),false);
                 ++count;
             }
             continue;
@@ -336,7 +387,9 @@ std::vector<Box> World::actors(float seconds) const {
         if(district==District::Desert || district==District::Forest) continue;
         for(int i=0;i<2;++i) {
             float seed=static_cast<float>((h>>(i*8))%100)*0.0628f;
-            float t=seconds*0.14f+seed, wave=std::sin(t), direction=std::cos(t);
+            uint32_t id=h+static_cast<uint32_t>(i)*937u;
+            bool still=id%7==0 && id%9!=0 && district!=District::Base;
+            float t=(still?0:seconds)*0.14f+seed, wave=std::sin(t), direction=std::cos(t);
             Vec3 p; float yaw;
             if(i==0) {
                 p={ox+5.1f,1.05f,oz+18+wave*9};
@@ -345,11 +398,67 @@ std::vector<Box> World::actors(float seconds) const {
                 p={ox+18+wave*8,1.05f,oz+5.1f};
                 yaw=direction>0?-pi/2:pi/2;
             }
-            MeshKind kind=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::NpcA)+((h>>(i*4))%3));
-            float scale=0.94f+static_cast<float>((h>>(i*6+3))%9)*0.012f;
-            Vec3 tint=district==District::Base?Vec3{0.63f,0.68f,0.46f}:Vec3{1,1,1};
-            result.push_back({p,{0.94f*scale,1.91f*scale,0.52f*scale},tint,
-                              Material::Solid,true,kind,yaw,seconds*8+seed,std::abs(direction)});
+            person(p,yaw,id,seconds*8+seed,std::abs(direction),
+                   district==District::Base);
+        }
+    }
+    return result;
+}
+bool World::nearPolice(Vec3 position,float seconds,float radius) const {
+    for(const Box& b:actors(seconds)) {
+        Vec3 d=b.center-position; d.y=0;
+        if(b.mesh==crowdKind(policeCrowd) && dot(d,d)<radius*radius) return true;
+    }
+    return false;
+}
+NpcRole World::nearbyRole(Vec3 position,float seconds,float radius) const {
+    NpcRole role=NpcRole::None; float best=radius*radius;
+    for(const Box& b:actors(seconds)) {
+        Vec3 d=b.center-position; d.y=0; float distance=dot(d,d);
+        if(distance>=best) continue;
+        best=distance;
+        if(b.mesh==crowdKind(policeCrowd)) role=NpcRole::Police;
+        else if(b.mesh==crowdKind(6)) role=NpcRole::Worker;
+        else if(b.mesh==crowdKind(3) || b.mesh==crowdKind(7) || b.mesh==crowdKind(8) || b.mesh==crowdKind(11))
+            role=NpcRole::Office;
+        else role=NpcRole::Civilian;
+    }
+    return role;
+}
+std::vector<Box> World::traffic(float seconds) const {
+    std::set<size_t> active;
+    for(const auto& chunk:chunks_) {
+        auto found=routeCells_.find(chunk.first);
+        if(found!=routeCells_.end()) active.insert(found->second.begin(),found->second.end());
+    }
+    std::vector<Box> result;
+    for(size_t index:active) {
+        const auto& route=routes_[index]; float length=route.distance.back();
+        uint32_t seed=static_cast<uint32_t>(route.id^(route.id>>32));
+        int count=std::clamp(static_cast<int>(length/100),1,12);
+        for(int i=0;i<count;++i) {
+            uint32_t h=seed+static_cast<uint32_t>(i)*2654435761u;
+            float travel=std::fmod(seconds*(5.5f+(h%35)*0.1f)+
+                                   static_cast<float>(h%10000)*0.01f+i*length/count,2*length);
+            bool reverse=travel>length;
+            float at=reverse?2*length-travel:travel;
+            auto it=std::upper_bound(route.distance.begin(),route.distance.end(),at);
+            size_t end=std::clamp(static_cast<size_t>(it-route.distance.begin()),size_t(1),route.points.size()-1);
+            Vec3 d=route.points[end]-route.points[end-1];
+            float segment=route.distance[end]-route.distance[end-1];
+            d=d*(1/segment);
+            Vec3 p=route.points[end-1]+d*(at-route.distance[end-1]);
+            if(reverse) d=d*(-1);
+            float offset=std::min(2.0f,route.width*0.23f);
+            p.x+=d.z*offset; p.z-=d.x*offset;
+            if(!chunks_.count({chunkIndex(p.x),chunkIndex(p.z)})) continue;
+            bool police=h%17==0;
+            MeshKind kind=police?MeshKind::CarA:trafficModels[(h>>5)%trafficModels.size()];
+            bool bike=kind>=MeshKind::Motorcycle && kind<=MeshKind::ScooterAlt;
+            p.y=bike?0.65f:0.74f;
+            Vec3 size=bike?Vec3{0.85f,1.3f,2.1f}:Vec3{2.15f,1.48f,4.0f};
+            Vec3 paint=police?Vec3{1,1,1}:trafficPaints[(h>>9)%trafficPaints.size()];
+            result.push_back({p,size,paint,Material::Solid,true,kind,std::atan2(-d.x,-d.z),0,0,Pose::Idle,0,police});
         }
     }
     return result;

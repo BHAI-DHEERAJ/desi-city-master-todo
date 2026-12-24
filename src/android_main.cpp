@@ -48,6 +48,9 @@ bool loadMapPhases(AAssetManager* assets,World& world) {
     if(!loaded.loadCity(readPackagedFile(assets,"maps/osm/mumbai_worli/city.features"),error)) {
         __android_log_print(ANDROID_LOG_ERROR,tag,"Could not load Mumbai city features"); return false;
     }
+    if(!loaded.loadTraffic(readPackagedFile(assets,"maps/osm/mumbai_worli/traffic.routes"),error)) {
+        __android_log_print(ANDROID_LOG_ERROR,tag,"Could not load Mumbai traffic routes"); return false;
+    }
     world=std::move(loaded); return true;
 }
 struct App {
@@ -63,6 +66,8 @@ struct App {
     bool focused=false,ready=false,paused=false;
     std::chrono::steady_clock::time_point last=std::chrono::steady_clock::now();
     float saveTimer=0;
+    float talkTimer=0;
+    bool nearbyPerson=false;
     explicit App(android_app* a):native(a) {
         if(!loadMapPhases(native->activity->assetManager,world))
             __android_log_print(ANDROID_LOG_ERROR,tag,"Using procedural fallback map");
@@ -136,7 +141,12 @@ struct App {
             game.update(world,dt,stickX,stickY,yaw);
             if(game.driving) yaw+=std::remainder(game.vehicle.heading-heading,2*pi);
             float magnitude=std::sqrt(stickX*stickX+stickY*stickY);
-            walking=std::min(1.0f,magnitude); phase+=dt*9*walking;
+            walking=std::min(1.0f,magnitude); phase+=dt*(game.sprinting?13:9)*walking;
+            talkTimer-=dt;
+            if(talkTimer<=0) {
+                nearbyPerson=!game.driving && world.nearbyRole(game.player,game.clock)!=NpcRole::None;
+                talkTimer=0.2f;
+            }
             saveTimer+=dt; if(saveTimer>=10) { save(); saveTimer=0; }
         }
         Vec3 player=game.player;
@@ -150,10 +160,14 @@ struct App {
         }
         eye=player-forward*distance+Vec3{0,1.5f+std::sin(pitch)*distance,0};
         Frame f; f.eye=eye; f.target=player+forward*0.9f+Vec3{0,1.22f,0};
-        f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking; f.time=elapsed;
+        f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking; f.time=game.clock;
         f.vehicle=game.vehicle.position; f.vehicleHeading=game.vehicle.heading;
         f.driving=game.driving; f.canInteract=game.canInteract();
         f.stickX=stickX; f.stickY=stickY; f.paused=paused; f.width=width; f.height=height;
+        f.pose=game.pose; f.poseTime=game.poseTime; f.stamina=game.stamina;
+        f.sprinting=game.sprinting; f.citations=game.citations;
+        f.canTalk=!game.driving && nearbyPerson;
+        if(game.dialogueTime>0) f.dialogue=game.dialogue;
         renderer.draw(world,f);
         if(!eglSwapBuffers(display,surface)) {
             __android_log_print(ANDROID_LOG_WARN,tag,"EGL swap failed: %x",eglGetError());
@@ -189,6 +203,13 @@ struct App {
                 if(destination>=0 && game.travel(world,destinations[destination].position)) {
                     paused=false; resetTouch(); save();
                 }
+                return 1;
+            }
+            int movement=movementHit(x,y,width,height);
+            if(movement>=0 && !game.driving) {
+                if(movement==0) game.toggleSprint();
+                else if(movement==1) game.jump();
+                else game.talk(world);
                 return 1;
             }
             if(game.canInteract() && (x-c.actionX)*(x-c.actionX)+(y-c.actionY)*(y-c.actionY)<=c.actionRadius*c.actionRadius*1.3f) {

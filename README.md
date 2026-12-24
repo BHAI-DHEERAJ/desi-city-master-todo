@@ -16,7 +16,9 @@ Tap the pause icon in the upper right, then choose a region to travel. Tap the p
 
 The scene uses imported, attributed 3D character and vehicle meshes, plus editable house, tree and terrain meshes. The starter car uses the BMW model. Other parked vehicles include a hatchback, Range Rover, Lamborghini-shaped sports car, Ferrari F40, Toyota Hilux, motorcycle and scooters. Model names and licenses are recorded in [ASSET_LICENSES.md](ASSET_LICENSES.md) and each source folder.
 
-The requested Alto, Scorpio, Defender, Fortuner, Porsche, Splendor and Activa are not yet individually represented by verified matching models. The current vehicles are the available substitutes. Only the starter car is drivable. More character variety, detailed interiors, traffic and simulation remain on the roadmap.
+The city now includes 24 textured NPC models, five clothing palettes for civilians, walking and running animation, police patrols and role-based conversations. Mumbai traffic uses eight vehicle bodies and nine paint choices. See [NPCs and traffic](docs/NPC_TRAFFIC.md) and the [NPC roster preview](docs/npc-roster.png).
+
+The requested Alto, Scorpio, Defender, Fortuner, Porsche, Splendor and Activa are not yet individually represented by verified matching models. Only the starter car is drivable. Traffic follows simple routes. Detailed interiors and full simulation remain on the roadmap.
 
 ## Build and play
 
@@ -29,6 +31,7 @@ See [BUILD_ANDROID.md](BUILD_ANDROID.md) for tool versions and commands. Downloa
 - [ARCHITECTURE.md](ARCHITECTURE.md) describes the implementation.
 - [models/README.md](models/README.md) explains the model sources.
 - [maps/README.md](maps/README.md) describes phases and the OSM extract.
+- [docs/NPC_TRAFFIC.md](docs/NPC_TRAFFIC.md) describes the NPCs, traffic and controls.
 - [BUGS.md](BUGS.md) records current limitations.
 - [CHANGELOG.md](CHANGELOG.md) records changes.
 
@@ -36,6 +39,6 @@ The supplied [vision image](docs/concept-art/desi-city-vision.png) is concept ar
 
 ## Validation
 
-Run `python tools/check_assets.py`, `python tools/check_city.py` and `python tools/generate_textures.py --check`. Host tests use CMake and CTest as described in the build guide. GitHub Actions also compiles the Android APK.
+Run `python tools/check_assets.py`, `python tools/check_crowd.py`, `python tools/check_city.py` and `python tools/generate_textures.py --check`. Host tests use CMake and CTest as described in the build guide. GitHub Actions also compiles the Android APK.
 
 Map data © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright). Model credits and license links are in [ASSET_LICENSES.md](ASSET_LICENSES.md).

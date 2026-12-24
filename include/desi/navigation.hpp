@@ -23,4 +23,14 @@ inline int travelHit(float x,float y,int width,int height) {
     }
     return -1;
 }
+inline TravelButton movementButton(int i,int width,int height) {
+    return {(0.025f+0.105f*i)*width,0.035f*height,0.095f*width,0.09f*height};
+}
+inline int movementHit(float x,float y,int width,int height) {
+    for(int i=0;i<3;++i) {
+        auto b=movementButton(i,width,height);
+        if(x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h) return i;
+    }
+    return -1;
+}
 }

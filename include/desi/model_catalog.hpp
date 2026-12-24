@@ -4,7 +4,7 @@
 
 namespace desi {
 // Paths are relative to the APK assets directory and follow MeshKind order.
-inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> modelPaths={
+inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Crowd0)> modelPaths={
     "",
     "models/props/bollard/bollard.obj",
     "models/imported/man/model.obj",
@@ -27,7 +27,7 @@ inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> 
     "models/environment/dune/dune.obj"
 };
 inline constexpr const char* houseFittingsPath="models/buildings/house_details/fittings.obj";
-inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Count)> modelTextures={
+inline constexpr std::array<const char*,static_cast<unsigned>(MeshKind::Crowd0)> modelTextures={
     "", "", "", "models/imported/woman_a/color.ppm", "", "",
     "models/imported/hatchback/color.ppm", "models/imported/range_rover/color.ppm",
     "models/imported/sports_car/color.ppm", "", "", "",

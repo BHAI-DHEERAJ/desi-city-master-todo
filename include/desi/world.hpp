@@ -11,8 +11,13 @@ enum class Material : unsigned { Ground, Road, Facade, Concrete, Glass, Solid, E
 enum class MeshKind : unsigned {
     Box, Bollard, Player, NpcA, NpcB, NpcC,
     CarA, CarB, CarC, CarD, CarE, CarF, HouseA, HouseB, HouseC, Tree,
-    Motorcycle, Scooter, ScooterAlt, Dune, Count
+    Motorcycle, Scooter, ScooterAlt, Dune,
+    Crowd0, Crowd1, Crowd2, Crowd3, Crowd4, Crowd5, Crowd6, Crowd7,
+    Crowd8, Crowd9, Crowd10, Crowd11, Crowd12, Crowd13, Crowd14, Crowd15,
+    Crowd16, Crowd17, Crowd18, Crowd19, Crowd20, Crowd21, Crowd22, Crowd23, Count
 };
+enum class Pose : unsigned { Walk, Run, Idle, Jump };
+enum class NpcRole { None, Civilian, Worker, Office, Police };
 enum class District { Commercial, Residential, Industrial, Park, River, Desert, Forest, NeonCity, Village, Base };
 struct Box {
     Vec3 center, size, tint;
@@ -20,6 +25,9 @@ struct Box {
     bool castsShadow=true;
     MeshKind mesh=MeshKind::Box;
     float yaw=0, phase=0, walking=0;
+    Pose pose=Pose::Walk;
+    float poseTime=0;
+    bool policeVehicle=false;
 };
 struct Bounds { float minX,maxX,minZ,maxZ; };
 struct Chunk {
@@ -41,7 +49,11 @@ public:
     District districtAt(int x,int z) const;
     bool loadPhase(const std::string& text,std::string& error);
     bool loadCity(const std::string& text,std::string& error);
+    bool loadTraffic(const std::string& text,std::string& error);
     std::vector<Box> actors(float seconds) const;
+    std::vector<Box> traffic(float seconds) const;
+    bool nearPolice(Vec3 position,float seconds,float radius) const;
+    NpcRole nearbyRole(Vec3 position,float seconds,float radius=2.5f) const;
     const std::map<std::pair<int,int>,Chunk>& chunks() const { return chunks_; }
     static int chunkIndex(float coordinate);
 private:
@@ -50,6 +62,13 @@ private:
     std::set<int> phases_;
     std::map<std::pair<int,int>,std::vector<CityFeature>> cityFeatures_;
     std::set<std::pair<int,int>> waterCells_;
+    struct TrafficRoute {
+        uint64_t id=0; float width=0;
+        std::vector<Vec3> points;
+        std::vector<float> distance;
+    };
+    std::vector<TrafficRoute> routes_;
+    std::map<std::pair<int,int>,std::set<size_t>> routeCells_;
     int cityMinX_=1,cityMinZ_=1,cityMaxX_=0,cityMaxZ_=0;
     bool inCity(int x,int z) const;
     Chunk generate(int x,int z) const;

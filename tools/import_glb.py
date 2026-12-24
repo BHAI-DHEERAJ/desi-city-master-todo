@@ -185,7 +185,7 @@ def export(folder,extract=False):
                 textured='baseColorTexture' in materials[mat].get('pbrMetallicRoughness',{})
                 # PPM has a one-pixel white border; it is flipped for OpenGL.
                 u=(1+uv[0]*(tw-2))/tw if textured else 0.5/tw
-                v=(1+(1-uv[1])*(th-2))/th if textured else 0.5/th
+                v=(1+uv[1]*(th-2))/th if textured else 0.5/th
             else: u,v=uv[0],1-uv[1]
             lines.append(f'vt {u:.7f} {v:.7f}')
         for p,n,uv,group in verts:
@@ -205,4 +205,4 @@ def export(folder,extract=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(); parser.add_argument('--extract',action='store_true'); args=parser.parse_args()
     for folder in sorted(ROOT.iterdir()):
-        if folder.is_dir(): export(folder,args.extract)
+        if folder.is_dir() and (folder/'source.glb').is_file(): export(folder,args.extract)
