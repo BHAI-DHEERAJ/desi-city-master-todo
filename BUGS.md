@@ -1,5 +1,9 @@
 # Known issues and verification
 
+The [first successful Android build](https://github.com/BHAI-DHEERAJ/desi-city-master-todo/actions/runs/51594254656)
+passed host tests and produced an ARM64 debug APK. Its native library, shaders,
+model and textures were verified in the package.
+
 - Android device installation and touch behavior still require physical-device testing.
 - The prototype uses repeated procedural buildings and a box-based character.
 - The shadow map follows the player and may shimmer while moving.

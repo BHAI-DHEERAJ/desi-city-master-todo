@@ -5,7 +5,8 @@
 - [x] Preserve the original brief and add the custom-engine brief.
 - [x] Set up native CMake, Android Gradle and GitHub Actions.
 - [x] Document build steps and asset provenance.
-- [ ] Verify the first GitHub Actions APK artifact and physical installation.
+- [x] Verify the first GitHub Actions APK artifact and its packaged assets.
+- [ ] Verify physical installation on an Android phone.
 
 ## Phase 1 — Renderer and playable foundation
 
