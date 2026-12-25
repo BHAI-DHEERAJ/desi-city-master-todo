@@ -142,6 +142,20 @@ int main() {
         check(travelHit(travelButton(i,1000,500).x+1,travelButton(i,1000,500).y+1,1000,500)==static_cast<int>(i),
               "travel button hit");
     }
+    World miami;
+    miami.setTileLoader([](int x,int z) {
+        std::ifstream input(std::string(DESI_SOURCE_DIR)+"/maps/osm/miami/tiles/"+
+                            std::to_string(x)+"_"+std::to_string(z)+".city");
+        return std::string((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+    });
+    miami.update(destinations[7].position);
+    check(miami.loadedTileCount()>0 && miami.loadedTileCount()<=4,"Miami tile streaming budget");
+    check(!miami.blocked(destinations[7].position.x,destinations[7].position.z,0.32f),"Miami spawn clearance");
+    bool cityGeometry=false;
+    for(const auto& chunk:miami.chunks()) if(chunk.second.boxes.size()>2) cityGeometry=true;
+    check(cityGeometry,"Miami streamed geometry");
+    miami.update(destinations[0].position);
+    check(miami.loadedTileCount()==0,"Miami tile eviction");
     World drivingWorld; drivingWorld.update({8,0,8});
     Game game; game.player={12,0.07f,5.2f};
     check(game.canInteract(drivingWorld) && game.interact(drivingWorld) && game.driving,"vehicle entry");

@@ -19,6 +19,8 @@ jobs:
         run: python3 tools/check_crowd.py
       - name: Validate Mumbai city features
         run: python3 tools/check_city.py
+      - name: Validate streamed Miami city
+        run: python3 tools/check_miami.py
       - name: Validate GLES shaders
         run: |
           sudo apt-get update -qq

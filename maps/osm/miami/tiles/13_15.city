@@ -1,0 +1,247 @@
+DESI_CITY 1
+bounds 528 96 543 111
+watercell 528 96
+watercell 528 97
+watercell 528 98
+watercell 528 99
+watercell 528 100
+watercell 528 101
+watercell 528 102
+watercell 528 103
+watercell 528 104
+watercell 528 105
+watercell 528 106
+watercell 529 96
+watercell 529 97
+watercell 529 98
+watercell 529 99
+watercell 529 100
+watercell 529 101
+watercell 529 102
+watercell 529 103
+watercell 529 104
+watercell 529 105
+watercell 529 106
+watercell 529 107
+watercell 530 96
+watercell 530 97
+watercell 530 98
+watercell 530 99
+watercell 530 100
+watercell 530 101
+watercell 530 102
+watercell 530 103
+watercell 530 104
+watercell 530 105
+watercell 530 106
+watercell 530 107
+watercell 530 108
+watercell 531 96
+watercell 531 97
+watercell 531 98
+watercell 531 99
+watercell 531 100
+watercell 531 101
+watercell 531 102
+watercell 531 103
+watercell 531 104
+watercell 531 105
+watercell 531 106
+watercell 531 107
+watercell 531 108
+watercell 531 109
+watercell 532 96
+watercell 532 97
+watercell 532 98
+watercell 532 99
+watercell 532 100
+watercell 532 101
+watercell 532 102
+watercell 532 103
+watercell 532 104
+watercell 532 105
+watercell 532 106
+watercell 532 107
+watercell 532 108
+watercell 532 109
+watercell 532 110
+watercell 533 96
+watercell 533 97
+watercell 533 98
+watercell 533 99
+watercell 533 100
+watercell 533 101
+watercell 533 102
+watercell 533 103
+watercell 533 104
+watercell 533 105
+watercell 533 106
+watercell 533 107
+watercell 533 108
+watercell 533 109
+watercell 533 110
+watercell 533 111
+watercell 534 96
+watercell 534 97
+watercell 534 98
+watercell 534 99
+watercell 534 100
+watercell 534 101
+watercell 534 102
+watercell 534 103
+watercell 534 104
+watercell 534 105
+watercell 534 106
+watercell 534 107
+watercell 534 108
+watercell 534 109
+watercell 534 110
+watercell 534 111
+watercell 535 96
+watercell 535 97
+watercell 535 98
+watercell 535 99
+watercell 535 100
+watercell 535 101
+watercell 535 102
+watercell 535 103
+watercell 535 104
+watercell 535 105
+watercell 535 106
+watercell 535 107
+watercell 535 108
+watercell 535 109
+watercell 535 110
+watercell 535 111
+watercell 536 96
+watercell 536 97
+watercell 536 98
+watercell 536 99
+watercell 536 100
+watercell 536 101
+watercell 536 102
+watercell 536 103
+watercell 536 104
+watercell 536 105
+watercell 536 106
+watercell 536 107
+watercell 536 108
+watercell 536 109
+watercell 536 110
+watercell 536 111
+watercell 537 97
+watercell 537 98
+watercell 537 99
+watercell 537 100
+watercell 537 101
+watercell 537 102
+watercell 537 103
+watercell 537 104
+watercell 537 105
+watercell 537 106
+watercell 537 107
+watercell 537 108
+watercell 537 109
+watercell 537 110
+watercell 537 111
+watercell 538 98
+watercell 538 99
+watercell 538 100
+watercell 538 101
+watercell 538 102
+watercell 538 103
+watercell 538 104
+watercell 538 105
+watercell 538 106
+watercell 538 107
+watercell 538 108
+watercell 538 109
+watercell 538 110
+watercell 538 111
+watercell 539 99
+watercell 539 100
+watercell 539 101
+watercell 539 102
+watercell 539 103
+watercell 539 104
+watercell 539 105
+watercell 539 106
+watercell 539 107
+watercell 539 108
+watercell 539 109
+watercell 539 110
+watercell 539 111
+watercell 540 100
+watercell 540 101
+watercell 540 102
+watercell 540 103
+watercell 540 104
+watercell 540 105
+watercell 540 106
+watercell 540 107
+watercell 540 108
+watercell 540 109
+watercell 540 110
+watercell 540 111
+watercell 541 101
+watercell 541 102
+watercell 541 103
+watercell 541 104
+watercell 541 105
+watercell 541 106
+watercell 541 107
+watercell 541 108
+watercell 541 109
+watercell 541 110
+watercell 541 111
+watercell 542 102
+watercell 542 103
+watercell 542 104
+watercell 542 105
+watercell 542 106
+watercell 542 107
+watercell 542 108
+watercell 542 109
+watercell 542 110
+watercell 542 111
+watercell 543 103
+watercell 543 104
+watercell 543 105
+watercell 543 106
+watercell 543 107
+watercell 543 108
+watercell 543 109
+watercell 543 110
+watercell 543 111
+road 16916.240 3577.218 3.500 17.669 0.000 -2.355597
+road 16903.885 3564.878 3.500 17.654 0.000 -2.355552
+road 16964.162 3524.647 3.500 18.950 0.000 -2.332142
+road 16951.356 3512.413 3.500 16.872 0.000 -2.334706
+road 16938.439 3500.046 3.500 19.294 0.000 -2.334302
+road 16924.440 3486.640 3.500 19.872 0.000 -2.334777
+road 16910.236 3473.031 3.500 19.872 0.000 -2.334777
+road 16896.001 3463.755 3.500 15.297 0.000 -1.904341
+road 16902.667 3487.631 3.500 16.876 0.000 0.794557
+road 16914.566 3499.314 3.500 16.876 0.000 0.794557
+road 16903.663 3552.203 3.500 17.840 0.000 2.400685
+road 16915.570 3539.187 3.500 17.840 0.000 2.400685
+road 16927.476 3526.171 3.500 17.840 0.000 2.400685
+road 16939.383 3513.155 3.500 17.840 0.000 2.400685
+road 16915.975 3564.437 3.500 17.937 0.000 2.411542
+road 16927.803 3551.221 3.500 17.937 0.000 2.411542
+road 16939.632 3538.004 3.500 17.937 0.000 2.411542
+road 16951.461 3524.788 3.500 17.937 0.000 2.411542
+road 16928.486 3576.856 3.500 18.032 0.000 2.393353
+road 16940.618 3563.787 3.500 18.032 0.000 2.393353
+road 16952.750 3550.718 3.500 18.032 0.000 2.393353
+road 16964.883 3537.649 3.500 18.032 0.000 2.393353
+road 16953.932 3576.322 3.500 18.402 0.000 2.409998
+road 16966.092 3562.778 3.500 18.402 0.000 2.409998
+road 16901.990 3524.825 3.500 18.214 0.000 2.386164
+road 16914.341 3511.712 3.500 18.214 0.000 2.386164
+road 16926.029 3499.300 3.500 16.285 0.000 2.386266
+road 16973.119 3575.267 3.500 13.056 0.000 -3.092450
+road 16972.487 3562.426 3.500 13.056 0.000 -3.092450
+road 16971.866 3549.783 3.500 12.661 0.000 -3.092499
+road 16971.254 3537.338 3.500 12.661 0.000 -3.092499
+traffic

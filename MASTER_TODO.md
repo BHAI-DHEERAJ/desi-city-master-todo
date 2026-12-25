@@ -109,3 +109,8 @@
 - [x] Vehicle switching and saved vehicle positions.
 - [x] Smoothed movement, shared enterable interiors, work and supplies.
 - [x] Surface textures, day and night lighting and rain.
+
+## Map and preview update
+
+- [x] Add the tiled Miami OpenStreetMap region and traffic routes.
+- [x] Add offline map, scene, model and feature-status previews.

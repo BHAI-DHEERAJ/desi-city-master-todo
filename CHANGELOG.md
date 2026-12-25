@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a 9.216 km square streamed Miami map with roads, buildings, bridges and traffic routes.
+- Added offline map, scene, model-gallery and feature-status previews.
+
 - Added adaptive resolution, a bounded crowd cache and packed runtime meshes.
 - Added vehicle switching and persistence, smoother movement and a coastal district.
 - Added shared enterable interiors, a repeatable job, supply purchases and food and water meters.

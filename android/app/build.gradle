@@ -12,7 +12,7 @@ def stageAssets = tasks.register("stageGameAssets", Sync) {
         exclude "**/source.glb", "**/source.zip", "**/source.json", "**/texture_size.json", "**/color.png", "**/color.jpg",
                 "**/*.obj", "**/*.mtl", "**/packed-manifest.json"
     }
-    from(rootProject.file("../maps")) { into("maps"); exclude "**/source.osm", "**/*.md" }
+    from(rootProject.file("../maps")) { into("maps"); exclude "**/source.osm", "**/source.osm.gz", "**/*.md" }
 }
 
 android {

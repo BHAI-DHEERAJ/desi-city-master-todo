@@ -1,0 +1,9 @@
+{
+  "source": "https://download.bbbike.org/osm/bbbike/Miami/Miami.osm.gz",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "license": "ODbL 1.0",
+  "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "original_sha256": "c6b5f7746218d099e596a98147fe0c8e49bce126b2210ec7ae7e251909398531",
+  "filtered_sha256": "4100b51ed838b4a68dc1dede3dfa92898d8a067eac6bd87e8d746bf033835d93",
+  "notes": "Filtered tags and ways. Partial ways at the extraction edge receive synthetic IDs."
+}

@@ -51,6 +51,9 @@ bool loadMapPhases(AAssetManager* assets,World& world) {
     if(!loaded.loadTraffic(readPackagedFile(assets,"maps/osm/mumbai_worli/traffic.routes"),error)) {
         __android_log_print(ANDROID_LOG_ERROR,tag,"Could not load Mumbai traffic routes"); return false;
     }
+    loaded.setTileLoader([assets](int x,int z) {
+        return readPackagedFile(assets,"maps/osm/miami/tiles/"+std::to_string(x)+"_"+std::to_string(z)+".city");
+    });
     world=std::move(loaded); return true;
 }
 struct App {

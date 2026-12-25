@@ -4,7 +4,13 @@ Created by Dheeraj.
 
 A custom C++17 game prototype using Android NativeActivity, EGL and OpenGL ES 3.0. The renderer, world streaming, collision and gameplay code are in this repository.
 
+## Visual previews
+
+See [world previews](docs/PREVIEWS.md) for the Miami map, a 3D street illustration, a model gallery and feature status. The images are generated offline from game assets.
+
 ## Explore
+
+The pause menu includes a streamed Miami region covering 9.216 × 9.216 km of land and water. It contains 31,477 building footprints, 92,441 road segments, 3,081 bridge segments and 1,351 traffic routes. See [Miami map details](maps/osm/miami/README.md).
 
 The starting area uses OpenStreetMap data from Mumbai around the Worli waterfront and the Rajiv Gandhi Sea Link. The streamed extract covers roughly 3 × 3.3 km. It includes roads, bridge segments, building footprints, parks and water. Buildings and coastlines are approximations for this prototype.
 

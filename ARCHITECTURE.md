@@ -23,3 +23,7 @@ Mumbai traffic follows indexed road paths derived from the OSM extract. Police p
 ## Validation and limits
 
 Host CMake tests cover world loading, movement, travel and OBJ parsing. GitHub Actions validates textures, models, map features and shaders, then builds an ARM64 Android APK. Asset loading and world generation are synchronous. Device performance and long-session behavior need physical testing.
+
+## Miami streaming
+
+Miami uses 512 m map tiles. The world loads the tiles intersecting the streamed neighborhood and evicts distant tiles. Tile data contains city features, water cells and traffic routes. Source and license details are in [the Miami map guide](maps/osm/miami/README.md).

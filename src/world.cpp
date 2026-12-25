@@ -15,7 +15,7 @@ static uint64_t parkedId(int x,int z,unsigned slot) {
            (uint64_t(static_cast<uint32_t>(z)&0xffffff)<<8) | slot;
 }
 bool World::inCity(int x,int z) const {
-    return x>=cityMinX_ && x<=cityMaxX_ && z>=cityMinZ_ && z<=cityMaxZ_;
+    return inMiami(x,z) || (x>=cityMinX_ && x<=cityMaxX_ && z>=cityMinZ_ && z<=cityMaxZ_);
 }
 District World::districtAt(int x,int z) const {
     if(inCity(x,z)) return waterCells_.count({x,z})?District::River:District::Commercial;
@@ -111,7 +111,7 @@ bool World::loadCity(const std::string& text,std::string& error) {
         if(x<x0 || x>x1 || z<z0 || z>z1) return fail();
         features[{x,z}].push_back(f);
     }
-    if(!in.eof() || features.empty()) return fail();
+    if(!in.eof()) return fail();
     cityMinX_=x0; cityMinZ_=z0; cityMaxX_=x1; cityMaxZ_=z1;
     cityFeatures_=std::move(features); waterCells_=std::move(water); chunks_.clear(); error.clear(); return true;
 }
@@ -411,8 +411,44 @@ Chunk World::generate(int x,int z) const {
     c.boxes.back().vehicleId=parkedId(x,z,4);
     return c;
 }
+void World::updateTiles(int cx,int cz) {
+    constexpr int n=miamiCells/tileCells;
+    auto needed=[&](int tx,int tz) {
+        int x=miamiX+tx*tileCells,z=miamiZ+tz*tileCells;
+        return cx+2>=x && cx-2<x+tileCells && cz+2>=z && cz-2<z+tileCells;
+    };
+    for(auto it=tileRoutes_.begin();it!=tileRoutes_.end();) {
+        int tx=it->first.first,tz=it->first.second;
+        if(needed(tx,tz)) { ++it; continue; }
+        int x0=miamiX+tx*tileCells,z0=miamiZ+tz*tileCells;
+        for(int x=x0;x<x0+tileCells;++x) for(int z=z0;z<z0+tileCells;++z) {
+            cityFeatures_.erase({x,z}); waterCells_.erase({x,z});
+        }
+        it=tileRoutes_.erase(it);
+    }
+    if(!tileLoader_) return;
+    for(int tx=0;tx<n;++tx) for(int tz=0;tz<n;++tz) {
+        if(!needed(tx,tz) || tileRoutes_.count({tx,tz})) continue;
+        std::string data=tileLoader_(tx,tz),error;
+        data.erase(std::remove(data.begin(),data.end(),'\r'),data.end());
+        size_t split=data.find("\ntraffic\n");
+        std::string city=data.substr(0,split);
+        World tile;
+        if(!tile.loadCity(city,error)) continue;
+        int x0=miamiX+tx*tileCells,z0=miamiZ+tz*tileCells;
+        if(tile.cityMinX_!=x0 || tile.cityMinZ_!=z0 ||
+           tile.cityMaxX_!=x0+tileCells-1 || tile.cityMaxZ_!=z0+tileCells-1) continue;
+        if(split!=std::string::npos) {
+            auto routes=data.substr(split+9);
+            if(!routes.empty() && !tile.loadTraffic("DESI_TRAFFIC 1\n"+routes,error)) continue;
+        }
+        cityFeatures_.merge(tile.cityFeatures_); waterCells_.merge(tile.waterCells_);
+        tileRoutes_.emplace(std::make_pair(tx,tz),std::move(tile.routes_));
+    }
+}
 void World::update(Vec3 p) {
     int cx=chunkIndex(p.x), cz=chunkIndex(p.z);
+    updateTiles(cx,cz);
     for(auto it=chunks_.begin();it!=chunks_.end();) {
         if(std::abs(it->first.first-cx)>2 || std::abs(it->first.second-cz)>2) it=chunks_.erase(it);
         else ++it;
@@ -553,8 +589,8 @@ std::vector<Box> World::traffic(float seconds) const {
         if(found!=routeCells_.end()) active.insert(found->second.begin(),found->second.end());
     }
     std::vector<Box> result;
-    for(size_t index:active) {
-        const auto& route=routes_[index]; float length=route.distance.back();
+    auto emit=[&](const TrafficRoute& route,uint64_t baseId) {
+        float length=route.distance.back();
         uint32_t seed=static_cast<uint32_t>(route.id^(route.id>>32));
         int count=std::clamp(static_cast<int>(length/100),1,12);
         for(int i=0;i<count;++i) {
@@ -580,8 +616,14 @@ std::vector<Box> World::traffic(float seconds) const {
             Vec3 size=bike?Vec3{0.85f,1.3f,2.1f}:Vec3{2.15f,1.48f,4.0f};
             Vec3 paint=police?Vec3{1,1,1}:trafficPaints[(h>>9)%trafficPaints.size()];
             result.push_back({p,size,paint,Material::Solid,true,kind,std::atan2(-d.x,-d.z),0,0,Pose::Idle,0,police,
-                              2+static_cast<uint64_t>(index)*16+static_cast<uint64_t>(i)});
+                              baseId+static_cast<uint64_t>(i)});
         }
+    };
+    for(size_t index:active) emit(routes_[index],2+static_cast<uint64_t>(index)*16);
+    for(const auto& tile:tileRoutes_) {
+        uint64_t tileId=static_cast<uint64_t>(tile.first.first*18+tile.first.second);
+        for(size_t i=0;i<tile.second.size();++i)
+            emit(tile.second[i],(uint64_t{1}<<62) | (tileId<<24) | (static_cast<uint64_t>(i)<<4));
     }
     return result;
 }

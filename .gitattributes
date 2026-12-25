@@ -3,5 +3,7 @@
 *.obj text eol=lf
 *.mtl text eol=lf
 *.map text eol=lf
+*.city text eol=lf
+*.osm.gz binary
 *.vert text eol=lf
 *.frag text eol=lf

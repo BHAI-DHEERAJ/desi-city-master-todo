@@ -6,6 +6,7 @@
 #include <set>
 #include <string>
 #include <cstdint>
+#include <functional>
 
 namespace desi {
 enum class Material : unsigned { Ground, Road, Facade, Concrete, Glass, Solid, Emissive, Count };
@@ -47,6 +48,13 @@ struct CityFeature {
 class World {
 public:
     static constexpr float chunkSize=32;
+    static constexpr int miamiX=320,miamiZ=-144,miamiCells=288,tileCells=16;
+    static bool inMiami(int x,int z) {
+        return x>=miamiX && x<miamiX+miamiCells && z>=miamiZ && z<miamiZ+miamiCells;
+    }
+    // Tile coordinates are local to Miami, from 0 through 17 on each axis.
+    void setTileLoader(std::function<std::string(int,int)> loader) { tileLoader_=std::move(loader); }
+    size_t loadedTileCount() const { return tileRoutes_.size(); }
     void update(Vec3 position);
     Vec3 move(Vec3 position, Vec3 delta, float radius=0.32f) const;
     bool blocked(float x,float z,float radius) const;
@@ -75,6 +83,9 @@ private:
         std::vector<float> distance;
     };
     std::vector<TrafficRoute> routes_;
+    std::map<std::pair<int,int>,std::vector<TrafficRoute>> tileRoutes_;
+    std::function<std::string(int,int)> tileLoader_;
+    void updateTiles(int cx,int cz);
     std::map<std::pair<int,int>,std::set<size_t>> routeCells_;
     int cityMinX_=1,cityMinZ_=1,cityMaxX_=0,cityMaxZ_=0;
     bool inCity(int x,int z) const;
