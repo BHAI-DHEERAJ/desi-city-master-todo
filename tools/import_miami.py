@@ -132,6 +132,7 @@ def build():
     nodes = {n.get("id"):xy(float(n.get("lon")),float(n.get("lat"))) for n in root.findall("node")}
     features, routes, coast, water_polys = defaultdict(list), defaultdict(list), [], []
     road_cells = set()
+    junctions = defaultdict(list)
     def feature(kind, x, z, w, d, h, yaw):
         key = tile(x,z)
         if key:
@@ -149,6 +150,15 @@ def build():
         if road in ROADS:
             width = max(2,min(32,number(tags.get("width"),ROADS[road])))
             kind = "bridge" if tags.get("bridge") not in (None,"no") else "road"
+            if kind == "road" and road in ("residential", "unclassified", "tertiary", "secondary", "primary"):
+                refs=[n.get("ref") for n in way.findall("nd") if n.get("ref") in nodes]
+                for j,(ref,p) in enumerate(zip(refs,pts)):
+                    for k in (j-1,j+1):
+                        if 0<=k<len(pts):
+                            dx,dz=pts[k][0]-p[0],pts[k][1]-p[1]
+                            length=math.hypot(dx,dz)
+                            if length>0.1:
+                                junctions[ref].append((way.get("id"),width,dx/length,dz/length,length,p))
             pieces, current, current_tile = [], [], None
             for a,b in zip(pts,pts[1:]):
                 length = math.dist(a,b)
@@ -200,6 +210,23 @@ def build():
             x,z=cx+c*(x0+x1)/2+s*(z0+z1)/2,cz-s*(x0+x1)/2+c*(z0+z1)/2
             h=max(2,min(100,number(tags.get("height"),number(tags.get("building:levels"),3)*3.1)))
             feature("building" if "building" in tags else "park",x,z,min(9999,x1-x0),min(9999,z1-z0),h,yaw)
+    # Crosswalks at shared street nodes, excluding bridges and limited-access roads.
+    crossings=set()
+    for approaches in junctions.values():
+        for way_id,width,dx,dz,length,p in approaches:
+            others=[w for wid,w,ax,az,_,_ in approaches
+                    if wid!=way_id and abs(dx*az-dz*ax)>0.65]
+            if not others:
+                continue
+            offset=max(others)/2+2.0
+            if length<offset+1.2:
+                continue
+            x,z=p[0]+dx*offset,p[1]+dz*offset
+            key=(round(x/2),round(z/2))
+            if key in crossings:
+                continue
+            if feature("crosswalk",x,z,width*0.80,1.8,0,math.atan2(dx,dz)):
+                crossings.add(key)
     if not coast:
         raise ValueError("The extract has no coastline ways")
     # Index coastline segments and inland water polygons in 512 m bins.

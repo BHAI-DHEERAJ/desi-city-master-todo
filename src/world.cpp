@@ -102,6 +102,7 @@ bool World::loadCity(const std::string& text,std::string& error) {
         else if(key=="building") f.kind=CityFeature::Kind::Building;
         else if(key=="park") f.kind=CityFeature::Kind::Park;
         else if(key=="water") f.kind=CityFeature::Kind::Water;
+        else if(key=="crosswalk") f.kind=CityFeature::Kind::Crosswalk;
         else return fail();
         if(!(in>>f.x>>f.z>>f.width>>f.depth>>f.height>>f.yaw) ||
            !std::isfinite(f.x) || !std::isfinite(f.z) || !std::isfinite(f.width) ||
@@ -196,10 +197,45 @@ Chunk World::generate(int x,int z) const {
             if(f.kind==CityFeature::Kind::Road || f.kind==CityFeature::Kind::Bridge) {
                 bool bridge=f.kind==CityFeature::Kind::Bridge;
                 cityBox(at(0,bridge?0.015f:0.005f,0),{f.width,0.10f,f.depth},{1,1,1},Material::Road,false,f.yaw);
+                if(f.width>=5.5f && f.depth>=3) {
+                    // Keep curb sections clear of intersecting streets.
+                    int sections=std::max(1,static_cast<int>(std::ceil(f.depth/4)));
+                    float length=f.depth/sections;
+                    if(!bridge) for(float side:{-1.0f,1.0f}) for(int j=0;j<sections;++j) {
+                        float along=-f.depth/2+(j+0.5f)*length;
+                        Vec3 p=at(side*(f.width/2+0.52f),0.035f,along);
+                        bool junction=false;
+                        int cx=chunkIndex(p.x),cz=chunkIndex(p.z);
+                        for(int ix=cx-1;ix<=cx+1 && !junction;++ix) for(int iz=cz-1;iz<=cz+1 && !junction;++iz) {
+                            auto near=cityFeatures_.find({ix,iz}); if(near==cityFeatures_.end()) continue;
+                            for(const auto& other:near->second) {
+                                if(other.kind!=CityFeature::Kind::Road && other.kind!=CityFeature::Kind::Bridge) continue;
+                                if(std::abs(std::sin(other.yaw-f.yaw))<0.5f) continue;
+                                float dx=p.x-other.x,dz=p.z-other.z,c=std::cos(other.yaw),s=std::sin(other.yaw);
+                                if(std::abs(c*dx-s*dz)<other.width/2+0.8f &&
+                                   std::abs(s*dx+c*dz)<other.depth/2+1.0f) { junction=true; break; }
+                            }
+                        }
+                        if(!junction) cityBox(p,{1.04f,0.13f,length}, {0.76f,0.74f,0.67f},
+                                              Material::Concrete,false,f.yaw);
+                    }
+                    if(f.width>=7 && f.depth>=5) {
+                        int marks=std::max(1,static_cast<int>(f.depth/6));
+                        for(int j=0;j<marks;++j) {
+                            float along=-f.depth/2+(j+0.5f)*f.depth/marks;
+                            cityBox(at(0,0.064f,along),{0.12f,0.012f,std::min(2.5f,f.depth*0.45f)},
+                                    {0.91f,0.81f,0.48f},Material::Solid,false,f.yaw);
+                        }
+                    }
+                }
                 if(bridge) for(float side:{-1.0f,1.0f}) {
                     cityBox(at(side*(f.width/2-0.12f),0.49f,0),{0.20f,0.85f,f.depth},
                             {0.72f,0.72f,0.67f},Material::Concrete,true,f.yaw);
                 }
+            } else if(f.kind==CityFeature::Kind::Crosswalk) {
+                for(int stripe=0;stripe<6;++stripe)
+                    cityBox(at((stripe-2.5f)*f.width/6,0.072f,0),{f.width/10,0.012f,f.depth},
+                            {0.89f,0.88f,0.79f},Material::Solid,false,f.yaw);
             } else if(f.kind==CityFeature::Kind::Building) {
                 uint32_t hash=hashCell(static_cast<int>(f.x),static_cast<int>(f.z));
                 const Vec3 colors[]={{0.82f,0.74f,0.61f},{0.74f,0.78f,0.76f},{0.84f,0.68f,0.57f},{0.69f,0.72f,0.77f}};
@@ -499,9 +535,14 @@ Vec3 World::move(Vec3 p,Vec3 delta,float r) const {
     }
     return p;
 }
-std::vector<Box> World::actors(float seconds) const {
+std::vector<Box> World::actors(float seconds,Vec3 focus,float radius) const {
     std::vector<Box> result; result.reserve(chunks_.size()*2);
+    auto nearFocus=[&](Vec3 p) {
+        float dx=p.x-focus.x,dz=p.z-focus.z;
+        return radius<0 || dx*dx+dz*dz<=radius*radius;
+    };
     auto person=[&](Vec3 p,float yaw,uint32_t seed,float phase,float movement,bool base) {
+        if(!nearFocus(p)) return;
         unsigned index=seed%crowdNames.size();
         bool police=!base && seed%9==0;
         if(police) index=policeCrowd;
@@ -511,7 +552,7 @@ std::vector<Box> World::actors(float seconds) const {
         if(police) tint=crowdPalettes[0];
         MeshKind kind=base?MeshKind::NpcA:crowdKind(index);
         if(base) tint={0.63f,0.68f,0.46f};
-        Pose pose=(!police && !base && seed%7==0)?Pose::Idle:
+        Pose pose=movement<=0.01f?Pose::Idle:
                   ((!police && seed%11==0)?Pose::Run:Pose::Walk);
         if(pose==Pose::Run) phase*=1.5f;
         if(pose==Pose::Idle) movement=0;
@@ -522,21 +563,26 @@ std::vector<Box> World::actors(float seconds) const {
         int x=entry.first.first,z=entry.first.second; uint32_t h=hashCell(x,z);
         if(std::abs(x-1500)<=2 && std::abs(z-1500)<=2) continue;
         float ox=x*chunkSize,oz=z*chunkSize;
+        if(radius>=0 && (std::abs(ox+16-focus.x)>radius+24 || std::abs(oz+16-focus.z)>radius+24)) continue;
         if(inCity(x,z)) {
             auto found=cityFeatures_.find({x,z});
             if(found==cityFeatures_.end()) continue;
             int count=0;
             for(const auto& f:found->second) {
-                if(f.kind!=CityFeature::Kind::Road || f.depth<4 || count>=2) continue;
-                uint32_t seed=h+count*937u;
+                if(f.kind!=CityFeature::Kind::Road || f.depth<4 || f.width<5.5f || count>=4) continue;
+                uint32_t seed=h+count++*937u;
                 bool still=seed%7==0 && seed%9!=0;
-                float t=(still?0:seconds)*(seed%11==0?0.34f:0.13f)+static_cast<float>(h%100)*0.06f+count*2;
-                float side=f.width/2+0.65f, along=std::sin(t)*f.depth*0.35f;
+                float extent=std::max(1.0f,f.depth*0.34f);
+                float t=(still?0:seconds)*(seed%11==0?2.7f:1.5f)/extent+static_cast<float>(h%100)*0.06f+count*2;
+                float side=(seed&1?1.0f:-1.0f)*(f.width/2+0.54f)+std::cos(t)*0.12f;
+                float along=std::sin(t)*extent;
                 float co=std::cos(f.yaw),si=std::sin(f.yaw);
                 Vec3 p={f.x+co*side+si*along,1.05f,f.z-si*side+co*along};
+                if(!nearFocus(p)) continue;
                 if(blocked(p.x,p.z,0.32f)) continue;
-                person(p,f.yaw+(std::cos(t)>0?pi:0),seed,seconds*8+t,std::abs(std::cos(t)),false);
-                ++count;
+                float dx=-std::sin(t)*0.12f,dz=std::cos(t)*extent;
+                float heading=f.yaw+std::atan2(-dx,-dz);
+                person(p,heading,seed,seconds*8+t,still?0:std::min(1.0f,std::abs(std::cos(t))*1.4f),false);
             }
             continue;
         }
@@ -595,19 +641,43 @@ std::vector<Box> World::traffic(float seconds) const {
         int count=std::clamp(static_cast<int>(length/100),1,12);
         for(int i=0;i<count;++i) {
             uint32_t h=seed+static_cast<uint32_t>(i)*2654435761u;
+            // Travel around rounded turnarounds at half speed. The lane position
+            // and heading remain continuous at both ends of the route.
+            float radius=std::min(2.0f,route.width*0.23f);
+            float turnLength=2*pi*radius, cycle=2*length+2*turnLength;
             float travel=std::fmod(seconds*(5.5f+(h%35)*0.1f)+
-                                   static_cast<float>(h%10000)*0.01f+i*length/count,2*length);
-            bool reverse=travel>length;
-            float at=reverse?2*length-travel:travel;
-            auto it=std::upper_bound(route.distance.begin(),route.distance.end(),at);
-            size_t end=std::clamp(static_cast<size_t>(it-route.distance.begin()),size_t(1),route.points.size()-1);
-            Vec3 d=route.points[end]-route.points[end-1];
-            float segment=route.distance[end]-route.distance[end-1];
-            d=d*(1/segment);
-            Vec3 p=route.points[end-1]+d*(at-route.distance[end-1]);
-            if(reverse) d=d*(-1);
-            float offset=std::min(2.0f,route.width*0.23f);
-            p.x+=d.z*offset; p.z-=d.x*offset;
+                                   static_cast<float>(h%10000)*0.01f+i*cycle/count,cycle);
+            auto point=[&](float at) {
+                at=std::clamp(at,0.0f,length);
+                auto it=std::upper_bound(route.distance.begin(),route.distance.end(),at);
+                size_t end=std::clamp(static_cast<size_t>(it-route.distance.begin()),size_t(1),route.points.size()-1);
+                Vec3 dir=(route.points[end]-route.points[end-1])*(1/(route.distance[end]-route.distance[end-1]));
+                return route.points[end-1]+dir*(at-route.distance[end-1]);
+            };
+            auto tangent=[&](float at) {
+                Vec3 v=point(std::min(length,at+1.5f))-point(std::max(0.0f,at-1.5f));
+                float n=std::sqrt(dot(v,v));
+                return n>0.001f?v*(1/n):Vec3{0,0,1};
+            };
+            Vec3 p{},d{};
+            float lane=baseId<(uint64_t{1}<<62)?-1.0f:1.0f;
+            auto right=[&](Vec3 v) { return Vec3{-v.z*lane,0,v.x*lane}; };
+            if(travel<length) {
+                d=tangent(travel); p=point(travel)+right(d)*radius;
+            } else if(travel<length+turnLength) {
+                float a=(travel-length)/(2*radius);
+                d=tangent(length); Vec3 side=right(d);
+                p=point(length)+side*(radius*std::cos(a))+d*(radius*std::sin(a));
+                d=d*std::cos(a)-side*std::sin(a);
+            } else if(travel<2*length+turnLength) {
+                float at=length-(travel-length-turnLength);
+                d=tangent(at)*(-1); p=point(at)+right(d)*radius;
+            } else {
+                float a=(travel-2*length-turnLength)/(2*radius);
+                d=tangent(0); Vec3 side=right(d);
+                p=point(0)-side*(radius*std::cos(a))-d*(radius*std::sin(a));
+                d=side*std::sin(a)-d*std::cos(a);
+            }
             if(!chunks_.count({chunkIndex(p.x),chunkIndex(p.z)})) continue;
             bool police=h%17==0;
             MeshKind kind=police?MeshKind::CarA:trafficModels[(h>>5)%trafficModels.size()];

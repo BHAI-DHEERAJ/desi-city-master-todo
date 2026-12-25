@@ -15,6 +15,7 @@ void main() {
         float lift=sin(3.14159265*clamp(aPose.y/0.85,0.0,1.0));
         angle=(aJoint<2.5?0.28:0.65)*lift*aWeight;
     }
+    if(aPose.x==4.0) angle=(aJoint<2.5?0.95:0.70)*aWeight;
     if(aJoint<0.5) angle=0.0;
     float pivot=aJoint<2.5?-0.03:0.23,ratio=0.52/1.91;
     float c=cos(angle),s=sin(angle),y=aPosition.y-pivot,z=aPosition.z*ratio;

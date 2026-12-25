@@ -197,11 +197,16 @@ void Game::update(World& world,float dt,float x,float y,float yaw) {
     water=std::max(0.0f,water-dt*(sprinting && !driving?0.06f:0.02f));
     dialogueTime=std::max(0.0f,dialogueTime-dt);
     auto traffic=world.vehicles(clock);
+    auto pedestrians=world.actors(clock,player,9);
     auto occupied=[&](Vec3 p,float radius) {
         for(const Box& car:traffic)
             if(!owns(car.vehicleId) && trafficOverlap(p,radius,car)) return true;
         if(!driving && vehicle.blocks(p,radius)) return true;
         for(const auto& car:parked) if(car.blocks(p,radius)) return true;
+        for(const auto& person:pedestrians) {
+            float dx=p.x-person.center.x,dz=p.z-person.center.z;
+            if(dx*dx+dz*dz<(radius+0.24f)*(radius+0.24f)) return true;
+        }
         return false;
     };
     if(driving) {

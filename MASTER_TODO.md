@@ -114,3 +114,13 @@
 
 - [x] Add the tiled Miami OpenStreetMap region and traffic routes.
 - [x] Add offline map, scene, model and feature-status previews.
+
+## Interactive street update
+
+- [x] Add Miami sidewalks, road markings and mapped-junction crosswalks.
+- [x] Smooth traffic turnarounds and add riders to moving motorcycles.
+- [x] Improve pedestrian movement and prevent player overlap with pedestrians.
+- [x] Add keyboard movement, camera and interaction controls alongside touch controls.
+- [ ] Verify movement, frame rate and memory on a physical Android device.
+- [ ] Add intersection routing, traffic signals and pedestrian navigation across streets.
+- [ ] Expand unique building interiors and surface materials.

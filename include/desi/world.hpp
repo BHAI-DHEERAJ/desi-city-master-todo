@@ -18,7 +18,7 @@ enum class MeshKind : unsigned {
     Crowd8, Crowd9, Crowd10, Crowd11, Crowd12, Crowd13, Crowd14, Crowd15,
     Crowd16, Crowd17, Crowd18, Crowd19, Crowd20, Crowd21, Crowd22, Crowd23, Count
 };
-enum class Pose : unsigned { Walk, Run, Idle, Jump };
+enum class Pose : unsigned { Walk, Run, Idle, Jump, Seated };
 enum class NpcRole { None, Civilian, Worker, Office, Police };
 enum class District { Commercial, Residential, Industrial, Park, River, Desert, Forest, NeonCity, Village, Base,
                       CoastCity, CoastWater };
@@ -41,7 +41,7 @@ struct Chunk {
     std::vector<Vec3> entrances;
 };
 struct CityFeature {
-    enum class Kind { Road, Bridge, Building, Park, Water };
+    enum class Kind { Road, Bridge, Building, Park, Water, Crosswalk };
     Kind kind;
     float x,z,width,depth,height,yaw;
 };
@@ -62,7 +62,7 @@ public:
     bool loadPhase(const std::string& text,std::string& error);
     bool loadCity(const std::string& text,std::string& error);
     bool loadTraffic(const std::string& text,std::string& error);
-    std::vector<Box> actors(float seconds) const;
+    std::vector<Box> actors(float seconds,Vec3 focus={},float radius=-1) const;
     std::vector<Box> traffic(float seconds) const;
     // Parked and moving vehicles in the streamed neighborhood.
     std::vector<Box> vehicles(float seconds) const;

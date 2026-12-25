@@ -8,7 +8,7 @@ The renderer uses a near mesh and a reduced distant mesh for each character. Col
 
 Mumbai traffic follows 109 paths derived from the OSM road extract. Eight vehicle bodies and nine paint choices give 72 body and paint combinations. Some traffic vehicles are marked as police cars. These combinations share meshes. The BMW remains the player's starter vehicle.
 
-Walking officers patrol near roads. Speeding near an officer can incur a citation and a 50-credit fine. Citations and credits persist in the local save. Patrols and traffic are lightweight simulations with limited paths. Vehicles reverse at route ends and do not obey signals or route through intersections yet.
+Walking officers patrol near roads. Speeding near an officer can incur a citation and a 50-credit fine. Citations and credits persist in the local save. Patrols and traffic are lightweight simulations with limited paths. Vehicles use rounded turnarounds at route ends and do not obey signals or route through intersections yet. Moving motorcycles include a seated rider.
 
 ## Controls
 

@@ -37,7 +37,7 @@ for tx in range(18):
                 assert ident>=0 and 2<=width<=32 and 2<=n<=10000 and len(t)==4+n*2
                 assert all(math.isfinite(float(v)) for v in t[4:])
             else:
-                assert not traffic and t[0] in ("road","bridge","building","park","water")
+                assert not traffic and t[0] in ("road","bridge","building","park","water","crosswalk")
                 x,z,w,d,h,y=map(float,t[1:])
                 assert all(math.isfinite(v) for v in (x,z,w,d,h,y))
                 assert x0<=math.floor(x/32)<x0+16 and z0<=math.floor(z/32)<z0+16
@@ -45,4 +45,5 @@ for tx in range(18):
         assert traffic
 assert COUNTS["building"]>10000 and COUNTS["road"]>10000 and COUNTS["bridge"]>100
 assert COUNTS["watercell"]>1000 and COUNTS["route"]>100
+assert COUNTS["crosswalk"]>100
 print("Validated",len(files),"Miami tiles",dict(COUNTS))

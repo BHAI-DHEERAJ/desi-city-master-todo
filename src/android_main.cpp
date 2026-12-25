@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <iterator>
 #include <cstdio>
@@ -68,6 +69,7 @@ struct App {
     float lookIdle=0;
     int stickId=-1,lookId=-1,width=0,height=0;
     bool focused=false,ready=false,paused=false;
+    std::array<bool,256> keys{};
     std::chrono::steady_clock::time_point last=std::chrono::steady_clock::now();
     float saveTimer=0;
     float talkTimer=0;
@@ -111,7 +113,7 @@ struct App {
             eglTerminate(display);
         }
         display=EGL_NO_DISPLAY; surface=EGL_NO_SURFACE; context=EGL_NO_CONTEXT;
-        resetTouch();
+        resetTouch(); keys.fill(false);
     }
     bool start() {
         if(!native->window) return false;
@@ -142,7 +144,16 @@ struct App {
            !eglQuerySurface(display,surface,EGL_HEIGHT,&height) || width<=0 || height<=0) return;
         if(!paused) {
             elapsed+=dt;
-            game.update(world,dt,stickX,stickY,yaw);
+            auto key=[&](int code) { return keys[code]?1.0f:0.0f; };
+            float x=stickX+std::max(key(AKEYCODE_D),key(AKEYCODE_DPAD_RIGHT))-
+                           std::max(key(AKEYCODE_A),key(AKEYCODE_DPAD_LEFT));
+            float y=stickY+std::max(key(AKEYCODE_S),key(AKEYCODE_DPAD_DOWN))-
+                           std::max(key(AKEYCODE_W),key(AKEYCODE_DPAD_UP));
+            float length=std::sqrt(x*x+y*y);
+            if(length>1) { x/=length; y/=length; }
+            float look=key(AKEYCODE_R)-key(AKEYCODE_Q);
+            if(look!=0) { yaw+=look*dt*2.2f; lookIdle=0; }
+            game.update(world,dt,x,y,yaw);
             lookIdle+=dt;
             if(game.driving && lookId<0 && lookIdle>0.65f) {
                 float turn=std::remainder(game.vehicle.heading-yaw,2*pi);
@@ -194,10 +205,28 @@ struct App {
     }
     int32_t input(AInputEvent* event) {
         if(AInputEvent_getType(event)==AINPUT_EVENT_TYPE_KEY) {
-            if(AKeyEvent_getKeyCode(event)==AKEYCODE_BACK && AKeyEvent_getAction(event)==AKEY_EVENT_ACTION_UP) {
-                paused=!paused; resetTouch(); return 1;
+            int code=AKeyEvent_getKeyCode(event),action=AKeyEvent_getAction(event);
+            if(code==AKEYCODE_BACK || code==AKEYCODE_P) {
+                if(action==AKEY_EVENT_ACTION_UP) { paused=!paused; resetTouch(); keys.fill(false); save(); }
+                return 1;
             }
-            return 0;
+            switch(code) {
+                case AKEYCODE_W: case AKEYCODE_A: case AKEYCODE_S: case AKEYCODE_D:
+                case AKEYCODE_DPAD_UP: case AKEYCODE_DPAD_DOWN: case AKEYCODE_DPAD_LEFT: case AKEYCODE_DPAD_RIGHT:
+                case AKEYCODE_Q: case AKEYCODE_R: case AKEYCODE_E: case AKEYCODE_F: case AKEYCODE_I:
+                case AKEYCODE_SPACE: case AKEYCODE_SHIFT_LEFT: case AKEYCODE_SHIFT_RIGHT: break;
+                default: return 0;
+            }
+            if(code<0 || code>=static_cast<int>(keys.size())) return 0;
+            keys[code]=action==AKEY_EVENT_ACTION_DOWN;
+            if(!paused && action==AKEY_EVENT_ACTION_DOWN && AKeyEvent_getRepeatCount(event)==0) {
+                if(code==AKEYCODE_E && game.interact(world)) { yaw=game.vehicle.heading; resetTouch(); save(); }
+                else if(code==AKEYCODE_F) game.talk(world);
+                else if(code==AKEYCODE_I && game.enterBuilding(world)) { resetTouch(); save(); }
+                else if(code==AKEYCODE_SPACE) game.jump();
+                else if(code==AKEYCODE_SHIFT_LEFT || code==AKEYCODE_SHIFT_RIGHT) game.toggleSprint();
+            }
+            return 1;
         }
         if(AInputEvent_getType(event)!=AINPUT_EVENT_TYPE_MOTION || width<=0 || height<=0) return 0;
         int action=AMotionEvent_getAction(event), kind=action&AMOTION_EVENT_ACTION_MASK;
@@ -263,7 +292,7 @@ void command(android_app* native,int32_t cmd) {
         case APP_CMD_INIT_WINDOW: if(!app.ready) app.start(); break;
         case APP_CMD_TERM_WINDOW: app.stop(); break;
         case APP_CMD_GAINED_FOCUS: app.focused=true; app.last=std::chrono::steady_clock::now(); break;
-        case APP_CMD_LOST_FOCUS: app.focused=false; app.resetTouch(); app.save(); break;
+        case APP_CMD_LOST_FOCUS: app.focused=false; app.resetTouch(); app.keys.fill(false); app.save(); break;
         default: break;
     }
 }

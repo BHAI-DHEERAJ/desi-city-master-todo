@@ -372,6 +372,10 @@ void Renderer::draw(const World& world,const Frame& f) {
         for(const Box& b:f.ownedVehicles) if(b.vehicleId==id) return true;
         return false;
     };
+    auto rider=[&](const Box& b,MeshKind kind) {
+        Vec3 p={b.center.x+std::sin(b.yaw)*0.12f,1.03f,b.center.z+std::cos(b.yaw)*0.12f};
+        submit(p,{0.88f,1.80f,0.50f},{1,1,1},Material::Solid,true,b.yaw,kind,0,0,Pose::Seated);
+    };
     for(const auto& entry:world.chunks()) for(const Box& b:entry.second.boxes) {
         if(owned(b.vehicleId)) continue;
         if((b.mesh>=MeshKind::CarA && b.mesh<=MeshKind::CarF) ||
@@ -390,6 +394,7 @@ void Renderer::draw(const World& world,const Frame& f) {
     for(const Box& b:world.traffic(f.time)) {
         if(owned(b.vehicleId)) continue;
         submitVehicle(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh);
+        if(isBike(b.mesh)) rider(b,MeshKind::NpcA);
         if(b.policeVehicle) {
             Vec3 right={std::cos(b.yaw),0,-std::sin(b.yaw)};
             for(int side:{-1,1}) {
@@ -403,6 +408,8 @@ void Renderer::draw(const World& world,const Frame& f) {
         submit(f.player+Vec3{0,0.955f,0},{0.94f,1.91f,0.52f},{1,1,1},Material::Solid,
                true,-f.playerHeading,MeshKind::Player,f.walkPhase,f.walking,f.pose,f.poseTime);
     for(const Box& b:f.ownedVehicles) submitVehicle(b.center,b.size,b.tint,b.material,b.castsShadow,b.yaw,b.mesh);
+    if(f.driving && !f.ownedVehicles.empty() && isBike(f.ownedVehicles.front().mesh))
+        rider(f.ownedVehicles.front(),MeshKind::Player);
     glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
     glBindFramebuffer(GL_FRAMEBUFFER,shadowFbo_); glViewport(0,0,shadowSize_,shadowSize_);
     glClear(GL_DEPTH_BUFFER_BIT); glUseProgram(shadow_);

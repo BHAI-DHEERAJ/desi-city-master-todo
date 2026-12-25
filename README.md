@@ -18,6 +18,10 @@ Additional map phases provide a desert, forest, cyber city, village, base and an
 
 Tap the pause icon to choose a region. Use the left joystick to move and drag the right side to look. Near a parked or moving vehicle, tap the steering-wheel icon to enter. Steer and accelerate with the joystick, then slow down before exiting. Moved vehicles are saved. Near a building entrance, tap ENTER for a shared interior with work and supply purchases.
 
+With a keyboard connected, use WASD or the arrow keys to move and drive, Q and R to turn the camera, E to enter or exit a vehicle, F to talk, I to enter or exit a building, Space to jump, Shift to toggle running and P to pause.
+
+Miami streets include generated sidewalks, lane markings and crosswalks at suitable mapped junctions. Pedestrians walk along street edges and moving motorcycles carry riders. Traffic uses simplified routes and rounded turnarounds. Intersection routing and traffic signals remain on the roadmap.
+
 ## Models and rendering
 
 The scene uses imported, attributed 3D character and vehicle meshes, plus editable house, tree and terrain meshes. The starter car uses the BMW model. Other parked vehicles include a hatchback, Range Rover, Lamborghini-shaped sports car, Ferrari F40, Toyota Hilux, motorcycle and scooters. Model names and licenses are recorded in [ASSET_LICENSES.md](ASSET_LICENSES.md) and each source folder.
