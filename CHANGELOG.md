@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added adaptive resolution, a bounded crowd cache and packed runtime meshes.
+- Added vehicle switching and persistence, smoother movement and a coastal district.
+- Added shared enterable interiors, a repeatable job, supply purchases and food and water meters.
+- Updated procedural textures and added shared surface detail, day and night lighting and rain.
+
 - Added 24 CC0 textured human meshes, clothing palettes, normal maps and distant detail levels.
 - Added walking, running, sprinting, jumping, role-based conversations and stamina.
 - Added moving road traffic, paint variations, police patrols and speeding citations.

@@ -10,6 +10,10 @@ static uint32_t hashCell(int x,int z) {
     uint32_t h=static_cast<uint32_t>(x)*0x9e3779b9u ^ static_cast<uint32_t>(z)*0x85ebca6bu;
     h ^= h>>16; h*=0x7feb352du; h^=h>>15; h*=0x846ca68bu; return h^(h>>16);
 }
+static uint64_t parkedId(int x,int z,unsigned slot) {
+    return (uint64_t{1}<<63) | (uint64_t(static_cast<uint32_t>(x)&0x7fffffff)<<32) |
+           (uint64_t(static_cast<uint32_t>(z)&0xffffff)<<8) | slot;
+}
 bool World::inCity(int x,int z) const {
     return x>=cityMinX_ && x<=cityMaxX_ && z>=cityMinZ_ && z<=cityMaxZ_;
 }
@@ -46,6 +50,8 @@ bool World::loadPhase(const std::string& text,std::string& error) {
             case 'N': d=District::NeonCity; break;
             case 'V': d=District::Village; break;
             case 'B': d=District::Base; break;
+            case 'S': d=District::CoastCity; break;
+            case 'A': d=District::CoastWater; break;
             default: return false;
         }
         return true;
@@ -153,6 +159,27 @@ Chunk World::generate(int x,int z) const {
     auto wall=[&](float x,float z,float w,float d) {
         c.walls.push_back({ox+x-w/2,ox+x+w/2,oz+z-d/2,oz+z+d/2});
     };
+    auto door=[&](float x,float z) { c.entrances.push_back({ox+x,0.07f,oz+z}); };
+    // A reusable interior, reached through street entrances.
+    if(x==1500 && z==1500) {
+        box({16,-0.12f,16},{20,0.30f,20},{0.78f,0.72f,0.61f},Material::Concrete,false);
+        for(float side:{7.0f,25.0f}) {
+            box({side,1.8f,16},{0.36f,3.6f,18.4f},{0.76f,0.70f,0.60f},Material::Facade);
+            wall(side,16,0.36f,18.4f);
+            box({16,1.8f,side},{18.4f,3.6f,0.36f},{0.76f,0.70f,0.60f},Material::Facade);
+            wall(16,side,18.4f,0.36f);
+        }
+        box({16,3.7f,16},{18.4f,0.22f,18.4f},{0.85f,0.82f,0.74f},Material::Concrete);
+        box({16,3.53f,16},{3.5f,0.07f,1.1f},{1.0f,0.86f,0.64f},Material::Emissive,false);
+        box({16,0.55f,10},{7.0f,1.1f,1.4f},{0.53f,0.37f,0.24f},Material::Concrete);
+        box({16,1.13f,10},{7.3f,0.14f,1.6f},{0.72f,0.65f,0.53f},Material::Concrete);
+        wall(16,10,7.3f,1.6f);
+        for(float zt:{13.0f,17.0f}) {
+            box({10,0.6f,zt},{1.5f,1.2f,2.8f},{0.55f,0.43f,0.30f},Material::Concrete);
+            wall(10,zt,1.5f,2.8f);
+        }
+        return c;
+    }
     if(inCity(x,z)) {
         auto cityBox=[&](Vec3 p,Vec3 size,Vec3 tint,Material mat,bool shadow,float yaw=0) {
             c.boxes.push_back({p,size,tint,mat,shadow,MeshKind::Box,yaw});
@@ -182,6 +209,7 @@ Chunk World::generate(int x,int z) const {
                 float ex=(std::abs(co)*f.width+std::abs(si)*f.depth)/2;
                 float ez=(std::abs(si)*f.width+std::abs(co)*f.depth)/2;
                 c.walls.push_back({f.x-ex,f.x+ex,f.z-ez,f.z+ez});
+                c.entrances.push_back(at(0,0.07f,-f.depth/2-0.9f));
             } else if(f.kind==CityFeature::Kind::Water) {
                 cityBox(at(0,0.002f,0),{f.width,0.025f,f.depth},{0.44f,0.78f,0.90f},Material::Glass,false,f.yaw);
             } else if(f.kind==CityFeature::Kind::Park) {
@@ -193,9 +221,80 @@ Chunk World::generate(int x,int z) const {
                 }
             }
         }
+        // Park a vehicle beside selected street segments when the footprint is clear.
+        uint32_t seed=hashCell(x,z);
+        if(seed%3==0) for(const auto& f:found->second) {
+            if(f.kind!=CityFeature::Kind::Road || f.width<5.0f || f.depth<7.0f) continue;
+            float side=(seed&1?1.0f:-1.0f)*(f.width/2-1.05f);
+            Vec3 p={f.x+std::cos(f.yaw)*side,0.74f,f.z-std::sin(f.yaw)*side};
+            bool clear=true;
+            for(const auto& b:c.walls) {
+                float qx=std::clamp(p.x,b.minX,b.maxX),qz=std::clamp(p.z,b.minZ,b.maxZ);
+                if((p.x-qx)*(p.x-qx)+(p.z-qz)*(p.z-qz)<4.8f) { clear=false; break; }
+            }
+            if(!clear) continue;
+            MeshKind kind=trafficModels[(seed>>5)%trafficModels.size()];
+            p.y=isBike(kind)?0.65f:0.74f;
+            c.boxes.push_back({p,vehicleSize(kind),trafficPaints[(seed>>9)%trafficPaints.size()],
+                               Material::Solid,true,kind,f.yaw,0,0,Pose::Idle,0,false,parkedId(x,z,20)});
+            break;
+        }
         return c;
     }
     const Vec3 white={1,1,1}, curb={0.66f,0.65f,0.59f};
+    if(c.district==District::CoastWater) {
+        box({16,-0.28f,16},{32,0.45f,32},{0.45f,0.82f,0.91f},Material::Glass,false);
+        if(z==-22 || z==-6) {
+            box({16,0.005f,0},{32,0.10f,7},white,Material::Road,false);
+            for(float side:{-3.4f,3.4f}) {
+                box({16,0.40f,side},{32,0.70f,0.22f},curb,Material::Concrete);
+            }
+        }
+        return c;
+    }
+    if(c.district==District::CoastCity) {
+        uint32_t h=hashCell(x,z);
+        box({16,-0.22f,16},{32,0.4f,32},{0.77f,0.75f,0.68f},Material::Concrete,false);
+        box({16,0.005f,0},{32,0.06f,7},white,Material::Road,false);
+        box({0,0.008f,16},{7,0.06f,32},white,Material::Road,false);
+        box({17,0.035f,5.2f},{28,0.10f,2.9f},curb,Material::Concrete,false);
+        box({5.2f,0.035f,18},{2.9f,0.10f,26},curb,Material::Concrete,false);
+        for(float q:{8.0f,14.0f,20.0f,26.0f}) {
+            box({q,0.042f,0},{2.6f,0.012f,0.12f},{0.95f,0.84f,0.48f},Material::Solid,false);
+            box({0,0.045f,q},{0.12f,0.012f,2.6f},{0.95f,0.84f,0.48f},Material::Solid,false);
+        }
+        for(int i=0;i<5;++i)
+            box({6.0f+i*0.75f,0.046f,0},{0.40f,0.012f,5.4f},{0.90f,0.89f,0.79f},Material::Solid,false);
+        const Vec3 colors[]={{0.92f,0.69f,0.60f},{0.64f,0.81f,0.79f},
+                             {0.88f,0.77f,0.55f},{0.76f,0.70f,0.86f}};
+        float height=6.0f+static_cast<float>(h%4)*2.7f;
+        float width=10.0f+static_cast<float>((h>>4)%3);
+        box({19,height/2,19},{width,height,10},colors[(h>>8)%4],Material::Facade);
+        wall(19,19,width,10);
+        door(19,13.1f);
+        box({19,height+0.16f,19},{width+0.6f,0.32f,10.6f},curb,Material::Concrete);
+        box({20,height+0.62f,20},{3.2f,0.9f,2.7f},colors[(h>>8)%4],Material::Concrete);
+        for(float y=3.0f;y<height-0.5f;y+=2.7f) {
+            box({19,y,13.7f},{width+0.2f,0.16f,1.25f},curb,Material::Concrete);
+            box({19,y+0.58f,13.15f},{width,0.08f,0.08f},{0.36f,0.40f,0.40f},Material::Solid);
+        }
+        box({19,1.25f,13.94f},{width*0.76f,2.1f,0.10f},{0.7f,0.88f,0.94f},Material::Glass,false);
+        box({19,2.5f,13.2f},{width*0.84f,0.16f,1.6f},colors[(h>>12)%4],Material::Solid);
+        for(float tz:{12.0f,25.0f}) {
+            box({8.4f,1.65f,tz},{0.28f,3.3f,0.28f},{0.47f,0.34f,0.22f},Material::Solid);
+            for(int j=0;j<6;++j) {
+                float a=j*pi/3;
+                box({8.4f+std::sin(a)*0.85f,3.3f,tz+std::cos(a)*0.85f},
+                    {0.53f,0.23f,2.1f},{0.36f,0.63f,0.29f},Material::Ground);
+                c.boxes.back().yaw=a;
+            }
+            wall(8.4f,tz,0.35f,0.35f);
+        }
+        MeshKind kind=trafficModels[(h>>10)%trafficModels.size()];
+        model({21,isBike(kind)?0.65f:0.74f,2.1f},vehicleSize(kind),kind,-pi/2);
+        c.boxes.back().vehicleId=parkedId(x,z,10);
+        return c;
+    }
     if(c.district==District::Desert || c.district==District::Forest) {
         uint32_t seed=hashCell(x,z);
         bool desert=c.district==District::Desert;
@@ -228,16 +327,20 @@ Chunk World::generate(int x,int z) const {
                 box({12.46f,y,19},{0.12f,0.17f,12.8f},glow,Material::Emissive,false);
             }
             wall(19,19,13,13);
+            door(19,11.6f);
         } else if(base) {
             box({19,0.02f,19},{22,0.08f,22},curb,Material::Concrete,false);
             box({19,3.5f,22},{17,7,11},{0.54f,0.58f,0.45f},Material::Facade);
             box({19,7.2f,22},{17.5f,0.4f,11.5f},{0.39f,0.43f,0.35f},Material::Concrete);
             wall(19,22,17,11);
+            door(19,15.6f);
             model({19,2.575f,10},{9.2f,5.15f,8.5f},MeshKind::HouseB); wall(19,10,9.2f,8.5f);
+            door(19,5.0f);
         } else {
             for(float hz:{13.0f,24.0f}) {
                 model({19,2.575f,hz},{9.2f,5.15f,8.5f},hz<20?MeshKind::HouseA:MeshKind::HouseC);
                 wall(19,hz,9.2f,8.5f);
+                door(19,hz-5.2f);
             }
             model({9,2.25f,20},{3.4f,4.5f,3.4f},MeshKind::Tree); wall(9,20,0.4f,0.4f);
         }
@@ -265,6 +368,7 @@ Chunk World::generate(int x,int z) const {
             MeshKind kind=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::HouseA)+(h+i)%3);
             model({19,2.575f,hz},{9.2f,5.15f,8.5f},kind);
             wall(19,hz,9.2f,8.5f);
+            door(19,hz-5.2f);
         }
     } else if(c.district==District::Park) {
         for(float tx:{11.5f,19.0f,26.5f}) for(float tz:{11.0f,22.5f}) {
@@ -283,6 +387,7 @@ Chunk World::generate(int x,int z) const {
         box({bx,height+0.17f,bz},{width+0.55f,0.34f,depth+0.55f},curb,Material::Concrete);
         box({bx,height+0.72f,bz},{width*0.38f,0.8f,depth*0.4f},{0.55f,0.58f,0.55f},Material::Concrete);
         wall(bx,bz,width,depth);
+        door(bx,bz-depth/2-0.9f);
     }
     // Street lamps use the same instanced mesh as the buildings.
     box({7.2f,2.1f,8.0f},{0.14f,4.2f,0.14f},{0.19f,0.22f,0.23f},Material::Solid);
@@ -295,13 +400,15 @@ Chunk World::generate(int x,int z) const {
     MeshKind car=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+h%5);
     if(x!=0 || z!=0) {
         model({20,0.74f,2.2f},{2.15f,1.48f,4.0f},car,-pi/2);
-        wall(20,2.2f,4.0f,2.15f);
+        c.boxes.back().vehicleId=parkedId(x,z,1);
     }
     MeshKind other=static_cast<MeshKind>(static_cast<unsigned>(MeshKind::CarA)+(h+1)%5);
     model({2.2f,0.74f,22},{2.15f,1.48f,4.0f},other);
-    wall(2.2f,22,2.15f,4.0f);
+    c.boxes.back().vehicleId=parkedId(x,z,2);
     model({7.4f,0.65f,24},{0.85f,1.30f,2.10f},MeshKind::Motorcycle);
+    c.boxes.back().vehicleId=parkedId(x,z,3);
     model({8.3f,0.65f,25.9f},{0.85f,1.30f,2.10f},MeshKind::ScooterAlt);
+    c.boxes.back().vehicleId=parkedId(x,z,4);
     return c;
 }
 void World::update(Vec3 p) {
@@ -315,6 +422,11 @@ void World::update(Vec3 p) {
 }
 bool World::blocked(float x,float z,float r) const {
     int cx=chunkIndex(x),cz=chunkIndex(z);
+    if(districtAt(cx,cz)==District::CoastWater) {
+        bool bridge=(cx>=216 && cx<248) &&
+            (std::abs(z+22*chunkSize)<3.5f-r || std::abs(z+6*chunkSize)<3.5f-r);
+        if(!bridge) return true;
+    }
     if(inCity(cx,cz) && waterCells_.count({cx,cz})) {
         bool onBridge=false;
         for(int a=cx-1;a<=cx+1;++a) for(int b=cz-1;b<=cz+1;++b) {
@@ -333,6 +445,14 @@ bool World::blocked(float x,float z,float r) const {
         if(dx*dx+dz*dz<r*r) return true;
     }
     return false;
+}
+bool World::nearbyEntrance(Vec3 p,Vec3& entrance) const {
+    float best=2.5f*2.5f; bool found=false;
+    for(const auto& chunk:chunks_) for(Vec3 e:chunk.second.entrances) {
+        float dx=e.x-p.x,dz=e.z-p.z,d=dx*dx+dz*dz;
+        if(d<best) { best=d; entrance=e; found=true; }
+    }
+    return found;
 }
 Vec3 World::move(Vec3 p,Vec3 delta,float r) const {
     // Substeps prevent crossing thin walls during long frames.
@@ -364,6 +484,7 @@ std::vector<Box> World::actors(float seconds) const {
     };
     for(const auto& entry:chunks_) {
         int x=entry.first.first,z=entry.first.second; uint32_t h=hashCell(x,z);
+        if(std::abs(x-1500)<=2 && std::abs(z-1500)<=2) continue;
         float ox=x*chunkSize,oz=z*chunkSize;
         if(inCity(x,z)) {
             auto found=cityFeatures_.find({x,z});
@@ -458,9 +579,16 @@ std::vector<Box> World::traffic(float seconds) const {
             p.y=bike?0.65f:0.74f;
             Vec3 size=bike?Vec3{0.85f,1.3f,2.1f}:Vec3{2.15f,1.48f,4.0f};
             Vec3 paint=police?Vec3{1,1,1}:trafficPaints[(h>>9)%trafficPaints.size()];
-            result.push_back({p,size,paint,Material::Solid,true,kind,std::atan2(-d.x,-d.z),0,0,Pose::Idle,0,police});
+            result.push_back({p,size,paint,Material::Solid,true,kind,std::atan2(-d.x,-d.z),0,0,Pose::Idle,0,police,
+                              2+static_cast<uint64_t>(index)*16+static_cast<uint64_t>(i)});
         }
     }
+    return result;
+}
+std::vector<Box> World::vehicles(float seconds) const {
+    auto result=traffic(seconds);
+    for(const auto& chunk:chunks_) for(const auto& b:chunk.second.boxes)
+        if(b.vehicleId) result.push_back(b);
     return result;
 }
 }

@@ -16,4 +16,10 @@ inline constexpr bool isTrafficModel(MeshKind kind) {
     return (kind>=MeshKind::CarA && kind<=MeshKind::CarF) ||
            (kind>=MeshKind::Motorcycle && kind<=MeshKind::ScooterAlt);
 }
+inline constexpr bool isBike(MeshKind kind) {
+    return kind>=MeshKind::Motorcycle && kind<=MeshKind::ScooterAlt;
+}
+inline constexpr Vec3 vehicleSize(MeshKind kind) {
+    return isBike(kind)?Vec3{0.85f,1.30f,2.10f}:Vec3{2.15f,1.48f,4.0f};
+}
 }

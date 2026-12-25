@@ -19,7 +19,8 @@ enum class MeshKind : unsigned {
 };
 enum class Pose : unsigned { Walk, Run, Idle, Jump };
 enum class NpcRole { None, Civilian, Worker, Office, Police };
-enum class District { Commercial, Residential, Industrial, Park, River, Desert, Forest, NeonCity, Village, Base };
+enum class District { Commercial, Residential, Industrial, Park, River, Desert, Forest, NeonCity, Village, Base,
+                      CoastCity, CoastWater };
 struct Box {
     Vec3 center, size, tint;
     Material material;
@@ -29,12 +30,14 @@ struct Box {
     Pose pose=Pose::Walk;
     float poseTime=0;
     bool policeVehicle=false;
+    uint64_t vehicleId=0;
 };
 struct Bounds { float minX,maxX,minZ,maxZ; };
 struct Chunk {
     District district=District::Commercial;
     std::vector<Box> boxes;
     std::vector<Bounds> walls;
+    std::vector<Vec3> entrances;
 };
 struct CityFeature {
     enum class Kind { Road, Bridge, Building, Park, Water };
@@ -53,8 +56,11 @@ public:
     bool loadTraffic(const std::string& text,std::string& error);
     std::vector<Box> actors(float seconds) const;
     std::vector<Box> traffic(float seconds) const;
+    // Parked and moving vehicles in the streamed neighborhood.
+    std::vector<Box> vehicles(float seconds) const;
     bool nearPolice(Vec3 position,float seconds,float radius) const;
     NpcRole nearbyRole(Vec3 position,float seconds,float radius=2.5f) const;
+    bool nearbyEntrance(Vec3 position,Vec3& entrance) const;
     const std::map<std::pair<int,int>,Chunk>& chunks() const { return chunks_; }
     static int chunkIndex(float coordinate);
 private:

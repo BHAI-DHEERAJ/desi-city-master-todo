@@ -8,9 +8,9 @@ A custom C++17 game prototype using Android NativeActivity, EGL and OpenGL ES 3.
 
 The starting area uses OpenStreetMap data from Mumbai around the Worli waterfront and the Rajiv Gandhi Sea Link. The streamed extract covers roughly 3 × 3.3 km. It includes roads, bridge segments, building footprints, parks and water. Buildings and coastlines are approximations for this prototype.
 
-Five additional map phases provide a desert, forest, cyber city, village and military base. These are fictional regions built from editable phase files. The base includes barracks and unarmed uniformed staff. Each new main phase spans 1,024 × 1,024 metres. See [map documentation](maps/README.md) for coordinates and limitations.
+Additional map phases provide a desert, forest, cyber city, village, base and an original coastal city with waterfront bridges. See [map documentation](maps/README.md) for coordinates and limitations.
 
-Tap the pause icon in the upper right, then choose a region to travel. Tap the pause icon again to resume without traveling. Use the left joystick to move and drag the right side to look. Near the starter car, tap the steering-wheel icon to enter. Steer and accelerate with the joystick, then slow down before exiting.
+Tap the pause icon to choose a region. Use the left joystick to move and drag the right side to look. Near a parked or moving vehicle, tap the steering-wheel icon to enter. Steer and accelerate with the joystick, then slow down before exiting. Moved vehicles are saved. Near a building entrance, tap ENTER for a shared interior with work and supply purchases.
 
 ## Models and rendering
 
@@ -18,7 +18,9 @@ The scene uses imported, attributed 3D character and vehicle meshes, plus editab
 
 The city now includes 24 textured NPC models, five clothing palettes for civilians, walking and running animation, police patrols and role-based conversations. Mumbai traffic uses eight vehicle bodies and nine paint choices. See [NPCs and traffic](docs/NPC_TRAFFIC.md) and the [NPC roster preview](docs/npc-roster.png).
 
-The requested Alto, Scorpio, Defender, Fortuner, Porsche, Splendor and Activa are not yet individually represented by verified matching models. Only the starter car is drivable. Traffic follows simple routes. Detailed interiors and full simulation remain on the roadmap.
+The requested Alto, Scorpio, Defender, Fortuner, Porsche, Splendor and Activa are not yet individually represented by verified matching models. Traffic follows simple routes. Interiors currently share one layout. Full simulation remains on the roadmap.
+
+Adaptive rendering, a bounded crowd cache, packed meshes, shared surface detail, day and night lighting and periodic rain reduce rendering pressure and improve the scene. Physical-device testing is still needed to confirm the reported crash is resolved.
 
 ## Build and play
 

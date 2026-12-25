@@ -1,4 +1,5 @@
 *.ppm binary
+*.bin binary
 *.obj text eol=lf
 *.mtl text eol=lf
 *.map text eol=lf

@@ -101,3 +101,11 @@
 
 - [ ] Configure release signing and distribution.
 - [ ] Verify release APK and AAB on physical devices.
+
+## Recent completed work
+
+- [x] Adaptive resolution, packed runtime meshes and bounded crowd caching.
+- [x] Coastal city, bridges and region travel.
+- [x] Vehicle switching and saved vehicle positions.
+- [x] Smoothed movement, shared enterable interiors, work and supplies.
+- [x] Surface textures, day and night lighting and rain.

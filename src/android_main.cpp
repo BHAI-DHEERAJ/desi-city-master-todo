@@ -62,6 +62,7 @@ struct App {
     World world;
     Game game;
     float yaw=0,pitch=0.42f,stickX=0,stickY=0,lastX=0,lastY=0,phase=0,walking=0,elapsed=0;
+    float lookIdle=0;
     int stickId=-1,lookId=-1,width=0,height=0;
     bool focused=false,ready=false,paused=false;
     std::chrono::steady_clock::time_point last=std::chrono::steady_clock::now();
@@ -132,16 +133,21 @@ struct App {
     }
     void tick() {
         auto now=std::chrono::steady_clock::now();
-        float dt=std::clamp(std::chrono::duration<float>(now-last).count(),0.0f,0.05f); last=now;
+        float frameSeconds=std::chrono::duration<float>(now-last).count();
+        float dt=std::clamp(frameSeconds,0.0f,0.05f); last=now;
         if(!eglQuerySurface(display,surface,EGL_WIDTH,&width) ||
            !eglQuerySurface(display,surface,EGL_HEIGHT,&height) || width<=0 || height<=0) return;
         if(!paused) {
             elapsed+=dt;
-            float heading=game.vehicle.heading;
             game.update(world,dt,stickX,stickY,yaw);
-            if(game.driving) yaw+=std::remainder(game.vehicle.heading-heading,2*pi);
-            float magnitude=std::sqrt(stickX*stickX+stickY*stickY);
-            walking=std::min(1.0f,magnitude); phase+=dt*(game.sprinting?13:9)*walking;
+            lookIdle+=dt;
+            if(game.driving && lookId<0 && lookIdle>0.65f) {
+                float turn=std::remainder(game.vehicle.heading-yaw,2*pi);
+                yaw+=turn*std::min(1.0f,dt*3.5f);
+            }
+            float magnitude=std::sqrt(dot(game.movementVelocity,game.movementVelocity));
+            walking=game.driving?0:std::min(1.0f,magnitude/4.2f);
+            phase+=dt*(game.sprinting?13:9)*walking;
             talkTimer-=dt;
             if(talkTimer<=0) {
                 nearbyPerson=!game.driving && world.nearbyRole(game.player,game.clock)!=NpcRole::None;
@@ -151,7 +157,7 @@ struct App {
         }
         Vec3 player=game.player;
         Vec3 forward={std::sin(yaw),0,-std::cos(yaw)};
-        float boom=game.driving?7.2f:5.6f, distance=boom;
+        float boom=game.driving?7.2f+std::abs(game.vehicle.speed)*0.055f:5.6f, distance=boom;
         Vec3 eye=player;
         // Shorten the camera boom when it intersects a building.
         for(float d=0.4f;d<=boom;d+=0.2f) {
@@ -160,11 +166,14 @@ struct App {
         }
         eye=player-forward*distance+Vec3{0,1.5f+std::sin(pitch)*distance,0};
         Frame f; f.eye=eye; f.target=player+forward*0.9f+Vec3{0,1.22f,0};
-        f.player=player; f.yaw=yaw; f.walkPhase=phase; f.walking=walking; f.time=game.clock;
+        f.player=player; f.yaw=yaw; f.playerHeading=game.playerHeading;
+        f.walkPhase=phase; f.walking=walking; f.time=game.clock; f.frameSeconds=frameSeconds;
         f.vehicle=game.vehicle.position; f.vehicleHeading=game.vehicle.heading;
-        f.driving=game.driving; f.canInteract=game.canInteract();
+        f.driving=game.driving; f.canInteract=game.canInteract(world); f.ownedVehicles=game.ownedVehicles();
         f.stickX=stickX; f.stickY=stickY; f.paused=paused; f.width=width; f.height=height;
         f.pose=game.pose; f.poseTime=game.poseTime; f.stamina=game.stamina;
+        f.food=game.food; f.water=game.water; f.credits=game.credits;
+        f.indoors=game.indoors; f.canEnter=game.canEnterBuilding(world);
         f.sprinting=game.sprinting; f.citations=game.citations;
         f.canTalk=!game.driving && nearbyPerson;
         if(game.dialogueTime>0) f.dialogue=game.dialogue;
@@ -207,12 +216,19 @@ struct App {
             }
             int movement=movementHit(x,y,width,height);
             if(movement>=0 && !game.driving) {
-                if(movement==0) game.toggleSprint();
-                else if(movement==1) game.jump();
-                else game.talk(world);
+                if(game.indoors) {
+                    if(movement==0) game.work();
+                    else if(movement==1) game.buySupplies();
+                    else if(movement==2) { game.enterBuilding(world); resetTouch(); save(); }
+                } else {
+                    if(movement==0) game.toggleSprint();
+                    else if(movement==1) game.jump();
+                    else if(movement==2) game.talk(world);
+                    else if(game.enterBuilding(world)) { resetTouch(); save(); }
+                }
                 return 1;
             }
-            if(game.canInteract() && (x-c.actionX)*(x-c.actionX)+(y-c.actionY)*(y-c.actionY)<=c.actionRadius*c.actionRadius*1.3f) {
+            if(game.canInteract(world) && (x-c.actionX)*(x-c.actionX)+(y-c.actionY)*(y-c.actionY)<=c.actionRadius*c.actionRadius*1.3f) {
                 if(game.interact(world)) { yaw=game.vehicle.heading; resetTouch(); save(); }
                 return 1;
             }
@@ -224,6 +240,7 @@ struct App {
                 float x=AMotionEvent_getX(event,i), y=AMotionEvent_getY(event,i);
                 if(id==stickId) setStick(x,y);
                 if(id==lookId) {
+                    lookIdle=0;
                     yaw+=(x-lastX)*0.0055f;
                     pitch=std::clamp(pitch+(y-lastY)*0.004f,0.12f,1.0f);
                     lastX=x; lastY=y;

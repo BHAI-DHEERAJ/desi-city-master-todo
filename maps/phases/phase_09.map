@@ -1,0 +1,8 @@
+DESI_MAP 2
+phase 9
+origin 216 -30
+size 32 32
+fill S
+patch 24 0 8 32 A
+patch 22 5 2 6 A
+patch 23 17 1 9 A

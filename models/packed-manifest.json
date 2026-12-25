@@ -1,0 +1,172 @@
+{
+  "models/buildings/house_a/body.obj": {
+    "obj": "272500fbd0e5844f11c2280019a388ca7fdaba572089a4784c5bc0c48fa47cfd",
+    "mtl": "908d6855d7c5d6271bc38c0bd12a9f909410eeacc40ea088ef7bd0acb82ad137",
+    "packed": "ff68df4c524f2379564bda4d0b34ff4b4e85db51b3e0018e251eb585d4eeede3"
+  },
+  "models/buildings/house_b/body.obj": {
+    "obj": "67065707c62fa207a08a690e9b91e50e1ff40a2042395d204dabb700b8f264ae",
+    "mtl": "7c1ba3ae1792d14358e4ae873b1f9c934c660d79cba1c7d2db473276c53ca5fa",
+    "packed": "0616ed538ec5e9317d98db76f20f393b6fb5dec7740559254a08e6b8b4e64117"
+  },
+  "models/buildings/house_c/body.obj": {
+    "obj": "cf4252633ee72f2ee0bf8c820f0ba19b39b656639676f4b1fd66d983e8f72c3e",
+    "mtl": "ea1185d79dbc5a9a0416f7f65476b43dae08e1bd3eebe9183e1c9d5446d2eedb",
+    "packed": "5715000a5bcae81363a1829283aa6ce22505d078f7bed978a0446f7c83e30788"
+  },
+  "models/buildings/house_details/fittings.obj": {
+    "obj": "7de6e5717de18659569000a004885aed08cd0e5ad669ca9069b1da137b7a10ac",
+    "mtl": "550804cf4a365a4747f087c52fb6de5024e2de772280d36c47abaa0bfb7f6e40",
+    "packed": "0c8175024cb750072f4595676a98385cde74516c50357f8690e5d6a1e3e7c40b"
+  },
+  "models/characters/npcs/npc_a/anatomy.obj": {
+    "obj": "d75159490c537a6167e66c9aa4cd8b21bb86834f2ab1e7a8573943a2fe056150",
+    "mtl": "7d79db12dcd7bfd3d8b1a590cc1a7572e2cfa1e9157496778ea6191a8fd5a5bc",
+    "packed": "6b192837c9feafe617cef2a3859448e5a5b55c086455661012596635198be3ab"
+  },
+  "models/characters/npcs/npc_a/outfit.obj": {
+    "obj": "14ab5eea7f64b62aa7d38ee401697608981fa59c306a766d807a861b9ced4d0e",
+    "mtl": "eefe3df5153e9c41df901d62fe6d5e7b1dc071538aeecb35fdfd3a20d22f6555",
+    "packed": "1136e176b2692a027ef1a32671ac01409abb3f0a3559fd2e6d5da5995ba81b95"
+  },
+  "models/characters/npcs/npc_b/anatomy.obj": {
+    "obj": "23a6e0946ed9b743ba757dfc7499b8c1faf201b80450dd00ba3ed80881e655dc",
+    "mtl": "f1fbc9527de606c7a167a505c368fc1cbfda72686fcee206617c87e6c7ed0723",
+    "packed": "747d658579b4760f65fbb5a06b7377ab11a1b8ad1c5f3ab033227bf1dcef6080"
+  },
+  "models/characters/npcs/npc_b/outfit.obj": {
+    "obj": "33374a50eaf71eaebf9d41efe61ba532452aac420cadd171dab91aa5447f7735",
+    "mtl": "a002eec0e7bfd7b15de68f628010b31f1685ec56230bf2718ae70522a727f0f7",
+    "packed": "f6403c2b79b1307bc4b26cd6be033b7e204483423891786b9498965b71e3d5a6"
+  },
+  "models/characters/npcs/npc_c/anatomy.obj": {
+    "obj": "18452fb0de549b2004be3e3fa5c103b122d271c5afa0455eec03d78884e71a02",
+    "mtl": "d1cc1a77077669580063c57999e9eaaae8f2be3ba9bdc7c41cb5c1f56a978251",
+    "packed": "4349bc78fe480739a58895aa6d7f5ae04820261cd0f52e687aa045b74c17e46c"
+  },
+  "models/characters/npcs/npc_c/outfit.obj": {
+    "obj": "60b95ca2f208ca5e683415e55c4e133865c377f7ba81c0f29c0d175c410e2b9b",
+    "mtl": "8be314468c56415479688837a85a9879b41ffb1ac6260eca0ce293d0171b498a",
+    "packed": "d8841e6bc9a014815700b8e171d4d76755a86e7c048a51a88f83f0bb8ff2d5be"
+  },
+  "models/characters/player/outfit.obj": {
+    "obj": "080db5ffc294822d4959c4434ce439487e371e944ae7ce4a57580daabb5310be",
+    "mtl": "bfb59557cb2eee6e23c909a635993705e95f67e5b11b32f337ab0ac151a2514f",
+    "packed": "370612d1b37b5274b7f9bfc9ac6407b21a1b36ea5759a4c74e64e37c01f0dc24"
+  },
+  "models/characters/shared/anatomy.obj": {
+    "obj": "15256c160827e29aef5e721ed44f8a2e3b39c8e1da5e9f07848dd83308ddc4f5",
+    "mtl": "d381a14238cbeb83abd3fce7f6bbf51c6b78fc3f1d3fcac675fb623b75c90114",
+    "packed": "fc2ab4c81d53a063f27cd018d562ca61314c205b33d0b2674acf0f6cf94e064b"
+  },
+  "models/environment/dune/dune.obj": {
+    "obj": "8e374de92e69bb93cb56983f7594fa118ef189e71338b32012a8fc45b5b87822",
+    "mtl": "f357f7bd9cc88623317fa87056aa1c70c6ebbaf8a5635122f0a0c0e4465ba41c",
+    "packed": "8ddfaabe87b86cf5605ebab80e82fba54c39ca76ff286c25da46daae7c5cc695"
+  },
+  "models/environment/tree/body.obj": {
+    "obj": "8b3ad2d25effb8d2553dd35302077c286dce60cb20d65bac2bdf172603e3d4ed",
+    "mtl": "adbb19e6bc4e0dd8b3da59c89fdcf339cde2c12d21be4374ffec7fc7544a335e",
+    "packed": "7cb8ac243fd2de5147d0601bd9d61e5f282bef78a89e54856bc1868de22aa4b0"
+  },
+  "models/imported/bmw/model.obj": {
+    "obj": "9ac04806cff972d86a0c1ec7856b8824acec12519905b1caa270d5c5c3011399",
+    "mtl": "899bfd4fa8f03be4d9a2ca36829fb93eb9a67e750b497f1a7a88182c6d8eb5cf",
+    "packed": "3f6ca80dcdb8cb5d0b80a39474b04ed23eda3ad139ed58ba0fb27451cae1c52d"
+  },
+  "models/imported/ferrari_f40/model.obj": {
+    "obj": "5b4d4c19f749924928864d50a9f6470f03a0f0b4973dcfc66162e8f286f409ab",
+    "mtl": "bd79cecaee1984904bc19f13751bb75d8a6081ff5b50183f37faa31eb55a3565",
+    "packed": "b50d3f8c637b17eedbe0595d3c0269488c95ad3e64bf493bed80b6eed54538fe"
+  },
+  "models/imported/hatchback/model.obj": {
+    "obj": "4df87f9a5788520a2074c732b8f9eaaa8d175a716e9a8b0e26a30f350d3a517f",
+    "mtl": "bbb76ab89c41eb77a5467c1f1b7e2e50a319fe14014267e53f197c300359ef9f",
+    "packed": "6a4b7290071bb2ded02897efcad88d068b07da73b42049746ed37ea2bc84bae9"
+  },
+  "models/imported/man/model.obj": {
+    "obj": "5795964bb3bf1b87dd7dbf2931a5bb1e394ca0de501a71e4f63ed84763eb3c33",
+    "mtl": "b897f4f3a246a621ddb2ea9c8ddc1feca342abb308c3c8155ad8e1ed0c7ab34f",
+    "packed": "75417ee5c6087d10a5c06c02cce30163f602dd95322a65cd9ac780f57e970469"
+  },
+  "models/imported/motorcycle/model.obj": {
+    "obj": "80875d0d66a8bad6792a21f3a13486f42038a76b64a2a6efd31f8eeb3291192d",
+    "mtl": "bbb76ab89c41eb77a5467c1f1b7e2e50a319fe14014267e53f197c300359ef9f",
+    "packed": "b43a2fef4ccbd01da6dd2b96d21035c3138df4ab7829ddc93e0a5cec9d69597a"
+  },
+  "models/imported/range_rover/model.obj": {
+    "obj": "9d2fe4de67905c82bf706e05c6032212014569a7141e6a43e6db765c5e8bc13e",
+    "mtl": "821c7b15704297340600b426d2efa8e2f89db1c228c5046c836cc27d80313466",
+    "packed": "0f6751f30b8908f48e39137aa0e552df0ca4150075e5447d5f5d6fa6404ea1fb"
+  },
+  "models/imported/scooter/model.obj": {
+    "obj": "03e819059227773bcf61ea22e77d6cdc686701e1aa35d4627091eca2f5966bf7",
+    "mtl": "da5b215ce487cbaee76e1e2f23758e22759de76a5cc82c6cc65faf9baf34bd3b",
+    "packed": "d51c0aa9e3556e8b14ce21db27041def491760b27198ae6443d0107311c54f00"
+  },
+  "models/imported/scooter_alt/model.obj": {
+    "obj": "3fcd2139b34db69554dd9f15fdc27e97ba64d68defdb3da4bfd95bdac08a3b90",
+    "mtl": "bbb76ab89c41eb77a5467c1f1b7e2e50a319fe14014267e53f197c300359ef9f",
+    "packed": "237d88b012e3c37531e5ba8f7e9bf4dc9b58066d3ec11a31722eb2a49e83f868"
+  },
+  "models/imported/sports_car/model.obj": {
+    "obj": "05260fab168a662c4c59716bd041f5f6f3303620f9fec7da8e2442fd2cd0a21f",
+    "mtl": "bd2022641cac54053623e7e34ab144606becf94924363fa53c507b928c27959d",
+    "packed": "069e09c782275260a4387809a39c92d655b879d1cb050de73aa8ab1a8398ec7c"
+  },
+  "models/imported/toyota_hilux/model.obj": {
+    "obj": "669a669e1feeb661a2ec7869b6a4636922f229c99918cb8d5003eca8408107be",
+    "mtl": "09d0743262e3fc5aa241a9a746abced3b455c844281ae15ed9b8d4db5fd6bc50",
+    "packed": "6291063e5973eaed1db66e542400fc2ec8fe5e9925d545263e22b963323922a8"
+  },
+  "models/imported/woman_a/model.obj": {
+    "obj": "a92e934ee451eb6004033054dcc66762c06b98e8de564feb713e751d01e0f5b8",
+    "mtl": "bbb76ab89c41eb77a5467c1f1b7e2e50a319fe14014267e53f197c300359ef9f",
+    "packed": "3411bb66c55fa305c102b9b9ad6b84e520203d3b4de96f52a3990ac4c245b282"
+  },
+  "models/imported/woman_b/model.obj": {
+    "obj": "ceb3fe0f4cda42f9b4d17f9538c7f6b63ac7a10841a6a59054cb273be16f41f0",
+    "mtl": "563b03bea0e067e5bf30b97667f31b4f3b37e2bfc654c640159c5edc73107e6e",
+    "packed": "8b72a9526fe955317c4493d31328f072056af1b9da327df47a3ea8b0b5ed6a3f"
+  },
+  "models/imported/woman_c/model.obj": {
+    "obj": "d1bbeb23f4844d736773bc993e3126c588eec292f18492adf29aa6a4024c47c1",
+    "mtl": "9773caabd7dd4e7d2c7b56c731b0f4512c51f5472bfc47c9d0921e3e6db20a4e",
+    "packed": "4365b5a5ab68b07fda28c8a3de6a2b72ad7e881a0cd2dc15513e09cf4f254ea6"
+  },
+  "models/props/bollard/bollard.obj": {
+    "obj": "29bcbe7bbf859842ed538a71d154b16be1d4a71623f2754440675cbc1d0ea18c",
+    "mtl": "414558bc0f88e103b91e7a0646125015c6151cac68bc8c2215ef3a48b04254fa",
+    "packed": "ce036ba7aa9a993e2a8c259cd89da074a05ef57a0950ba756c1efbe070e75c8a"
+  },
+  "models/vehicles/car_a/body.obj": {
+    "obj": "9c2da125b56157edd732f8b9178029adc4300dc4b3ab5ce2e0d1d1e90ea52dd2",
+    "mtl": "5727a4c93d3320e9b5361782b660ff6527fd66766e28e82e5d1e132d96699818",
+    "packed": "9fce14e41cfce2c72a4997106e8f19bd483a1877665fd39899d19b980e3b74e8"
+  },
+  "models/vehicles/car_b/body.obj": {
+    "obj": "fc05e13959a2c11f699834a9129186c108d58195e93bca934b71535734f053e1",
+    "mtl": "85984979e5ca6a4f8ef62688faeb90c914c22cfa4830e66c5e27061c342d0e73",
+    "packed": "18a94b996fe343c9107e7084c44edbd03151d554a4f3ce0ab86854a342f4aec1"
+  },
+  "models/vehicles/car_c/body.obj": {
+    "obj": "31cd0ad15f6c2d0021b5f2cdd488c2978c24412984fdc0bc81cb1f3047491326",
+    "mtl": "51c697792d372b7d42c8bb0cbe327104366c076f643254c853f604d618491fb3",
+    "packed": "afb4481550f8ea69bf947cab0a800f7d7f7371b0f0af2f9e5fbb63e4c65c4715"
+  },
+  "models/vehicles/motorcycle/body.obj": {
+    "obj": "11266aaae1d19e2d8732cc3a9e23a20b1753d95610c2f120203e35f670f6c78f",
+    "mtl": "297e4f6122d687b3ee0fc6126629248ef094fb909dc863ab1ada6536c5ee6f06",
+    "packed": "ae93393347965f4038b48645fbf5efb94fe4a21736564939ba02d6fe3dd1b809"
+  },
+  "models/vehicles/shared/car_trim.obj": {
+    "obj": "101e751af1ccec97508887440918c64347e56651abfe771275997c69577c58fd",
+    "mtl": "caab82e3fdb854a3cb957462a092ec06302b8e54cd1adc782b933d4783aceda5",
+    "packed": "284b2264b5a5b47550aa955b7740bc6f659f23ed81130ee2b701dac9e9b8e174"
+  },
+  "models/vehicles/shared/wheel.obj": {
+    "obj": "095ee84a5e1a6ba7c3fa8f1bee312c4be10984c30cf7833bdb23c5aba7d91941",
+    "mtl": "9235362ff530442da4fd01930ef27f4e258ffb6b52ba38fc4e695c92e6eb34af",
+    "packed": "226aaa380057b38d62565e8d29cf785b90b8fea402825bf4f94b28e7d105a96e"
+  }
+}

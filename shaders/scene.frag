@@ -10,8 +10,13 @@ in vec4 vShadow;
 uniform sampler2D uTexture;
 uniform sampler2D uShadow;
 uniform sampler2D uNormal;
+uniform sampler2D uSurfaceMap;
 uniform vec3 uEye;
 uniform vec3 uLamp;
+uniform vec3 uSun;
+uniform vec3 uHorizon;
+uniform float uDaylight;
+uniform float uWet;
 uniform float uWorldUvScale;
 uniform float uRoughness;
 uniform float uEmission;
@@ -24,9 +29,9 @@ float visibility(vec3 normal,vec3 light) {
     float bias=max(0.0015*(1.0-dot(normal,light)),0.00035);
     vec2 texel=1.0/vec2(textureSize(uShadow,0));
     float sum=0.0;
-    for(int x=-1;x<=1;++x) for(int y=-1;y<=1;++y)
-        sum+=p.z-bias<=texture(uShadow,p.xy+vec2(float(x),float(y))*texel).r ? 1.0 : 0.0;
-    return sum/9.0;
+    for(int x=-1;x<=1;x+=2) for(int y=-1;y<=1;y+=2)
+        sum+=p.z-bias<=texture(uShadow,p.xy+vec2(float(x),float(y))*texel*0.7).r ? 1.0 : 0.0;
+    return sum*0.25;
 }
 void main() {
     vec3 n=normalize(vNormal);
@@ -42,14 +47,15 @@ void main() {
             n=normalize(t*bump.x+b*bump.y+n*bump.z);
         }
     }
-    vec3 sun=normalize(vec3(0.45,0.85,0.30));
+    vec3 sun=normalize(uSun);
     float diffuse=max(dot(n,sun),0.0);
     vec3 delta=uLamp-vPosition;
     float distanceToLamp=length(delta);
     float local=max(dot(n,normalize(delta)),0.0)*max(1.0-distanceToLamp/8.0,0.0);
     float shadow=visibility(n,sun);
-    vec3 lighting=vec3(0.38,0.43,0.49)+vec3(0.78,0.72,0.60)*diffuse*shadow
-        +vec3(1.0,0.70,0.35)*local*0.65;
+    vec3 lighting=mix(vec3(0.075,0.10,0.19),vec3(0.38,0.43,0.49),uDaylight)
+        +vec3(0.78,0.72,0.60)*diffuse*shadow*uDaylight
+        +vec3(1.0,0.70,0.35)*local*mix(1.4,0.65,uDaylight);
     vec2 uv=vUv;
     if(uWorldUvScale>0.0) {
         vec3 a=abs(n);
@@ -71,12 +77,18 @@ void main() {
         float paint=smoothstep(0.08,0.32,luma)*changed;
         base=mix(original,luma*vPalette*1.40,paint*0.86);
     } else base*=vTint;
+    vec3 axis=abs(n);
+    vec2 surfaceUv=(axis.y>=axis.x && axis.y>=axis.z)?vPosition.xz:
+                   ((axis.x>=axis.z)?vPosition.zy:vPosition.xy);
+    float grain=texture(uSurfaceMap,surfaceUv*1.7).r;
+    base*=mix(0.91,1.09,grain);
     vec3 color=base*lighting;
     color=mix(color,vTint,uEmission);
     vec3 view=normalize(uEye-vPosition);
     vec3 halfway=normalize(sun+view);
-    float specular=pow(max(dot(n,halfway),0.0),mix(96.0,6.0,uRoughness));
-    color+=vec3(1.0,0.88,0.71)*specular*(1.0-uRoughness)*0.32*shadow;
+    float rough=max(0.12,uRoughness-uWet*0.22);
+    float specular=pow(max(dot(n,halfway),0.0),mix(96.0,6.0,rough));
+    color+=vec3(1.0,0.88,0.71)*specular*(1.0-rough)*0.32*shadow*uDaylight;
     float fog=clamp((length(uEye-vPosition)-45.0)/90.0,0.0,0.82);
-    fragColor=vec4(mix(color,vec3(0.66,0.77,0.83),fog),1.0);
+    fragColor=vec4(mix(color,uHorizon,fog),1.0);
 }

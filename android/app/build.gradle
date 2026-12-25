@@ -9,7 +9,8 @@ def stageAssets = tasks.register("stageGameAssets", Sync) {
     from(rootProject.file("../assets")) { into("data") }
     from(rootProject.file("../models")) {
         into("models")
-        exclude "**/source.glb", "**/source.zip", "**/source.json", "**/texture_size.json", "**/color.png", "**/color.jpg"
+        exclude "**/source.glb", "**/source.zip", "**/source.json", "**/texture_size.json", "**/color.png", "**/color.jpg",
+                "**/*.obj", "**/*.mtl", "**/packed-manifest.json"
     }
     from(rootProject.file("../maps")) { into("maps"); exclude "**/source.osm", "**/*.md" }
 }

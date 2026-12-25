@@ -6,3 +6,4 @@ phase_05.map
 phase_06.map
 phase_07.map
 phase_08.map
+phase_09.map
